@@ -2096,7 +2096,7 @@ SC.arab={n:["Burj Al Arab sunset","برج العرب عند الغروب"],ac:"#
 const SCK=Object.keys(SC);
 
 /* ===== v83 update button + new-version notice ===== */
-const APPV="90";
+const APPV="91";
 async function updateNow(){
   toast("🔄 "+L("Getting the latest version…","جارٍ جلب أحدث نسخة…"),5000);
   try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update().catch(()=>{})))}catch(e){}
@@ -2746,6 +2746,14 @@ function avEl(av,name,sz){sz=sz||34;const base="width:"+sz+"px;height:"+sz+"px;f
   if(av&&av.e)return h("span",{class:"av av-"+(av.a||"none"),style:base+"background:"+(av.c||"#3b82f6")},h("i",{},av.e));
   const n=String(name||"?"),c=AVC[[...n].reduce((a,x)=>a+x.charCodeAt(0),0)%AVC.length];return h("span",{class:"av",style:base+"background:"+c},n.trim().charAt(0).toUpperCase()||"?")}
 function avResize(file){return new Promise((res,rej)=>{const r=new FileReader();r.onerror=rej;r.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{const c=document.createElement("canvas");c.width=c.height=96;const x=c.getContext("2d"),m=Math.min(im.width,im.height);x.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,96,96);let q=.75,u=c.toDataURL("image/jpeg",q);while(u.length>16000&&q>.3){q-=.15;u=c.toDataURL("image/jpeg",q)}res(u)};im.src=r.result};r.readAsDataURL(file)})}
+async function avCamera(done){
+  const cap=h("input",{type:"file",accept:"image/*",capture:"user",style:"display:none",onchange:async e=>{const f=e.target.files[0];if(!f)return;try{done(await avResize(f))}catch(x){toast("⚠️ "+L("Could not read that picture","تعذر قراءة الصورة"))}}});
+  let st=null;try{st=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:480},height:{ideal:480}}})}catch(e){}
+  if(!st){document.body.append(cap);cap.click();setTimeout(()=>cap.remove(),60000);return}
+  const v=h("video",{autoplay:true,muted:true,playsinline:true,style:"width:100%;max-height:300px;border-radius:12px;background:#000;transform:scaleX(-1)"});v.srcObject=st;
+  const stop=()=>{st.getTracks().forEach(t=>t.stop());ov.remove()};
+  const ov=dlg([h("h2",{},"📸 "+L("Take a photo","التقط صورة")),v,h("div",{class:"small muted"},L("Look at the camera and press the button.","انظر إلى الكاميرا واضغط الزر.")),
+    h("div",{class:"row"},h("button",{class:"btn ok",onclick:()=>{const c=document.createElement("canvas");c.width=c.height=96;const m=Math.min(v.videoWidth,v.videoHeight)||96;if(!v.videoWidth){toast("…");return}c.getContext("2d").drawImage(v,(v.videoWidth-m)/2,(v.videoHeight-m)/2,m,m,0,0,96,96);let q=.75,u=c.toDataURL("image/jpeg",q);while(u.length>16000&&q>.3){q-=.15;u=c.toDataURL("image/jpeg",q)}stop();done(u)}},"📸 "+L("Capture","التقاط")),h("button",{class:"btn g",onclick:stop},L("Cancel","إلغاء")))],380)}
 function avEditor(){
   let av=myAv()||{e:AVE[0],c:AVC[5],a:"bounce"};const prev=h("div",{style:"display:flex;justify-content:center;padding:6px"});
   const draw=()=>{prev.replaceChildren(avEl(av,ls("zt-name"),84))};draw();
@@ -2755,7 +2763,7 @@ function avEditor(){
   const up=h("input",{type:"file",accept:"image/*",style:"display:none",onchange:async e=>{const f=e.target.files[0];if(!f)return;try{av={img:await avResize(f)};draw()}catch(x){toast("⚠️ "+L("Could not read that picture","تعذر قراءة الصورة"))}}});
   const ov=dlg([h("h2",{},"🖼 "+L("My picture","صورتي")),prev,
     h("div",{class:"small muted"},L("Animated picture (pick one):","صورة متحركة (اختر واحدة):")),emo,col,an,
-    h("div",{class:"row",style:"flex-wrap:wrap"},h("button",{class:"btn",onclick:()=>up.click()},"📷 "+L("Upload a photo","ارفع صورة")),up,h("button",{class:"btn g",onclick:()=>{av=null;ls("zt-av","");draw();prev.replaceChildren(avEl(null,ls("zt-name"),84))}},L("Remove","إزالة"))),
+    h("div",{class:"row",style:"flex-wrap:wrap"},h("button",{class:"btn",onclick:()=>avCamera(u=>{av={img:u};draw()})},"📸 "+L("Take a photo","التقط صورة")),h("button",{class:"btn",onclick:()=>up.click()},"📷 "+L("Upload a photo","ارفع صورة")),up,h("button",{class:"btn g",onclick:()=>{av=null;ls("zt-av","");draw();prev.replaceChildren(avEl(null,ls("zt-name"),84))}},L("Remove","إزالة"))),
     h("div",{class:"small muted"},L("Your picture is shown only if “Show this device to others” is ON.","تظهر صورتك فقط إذا كان «إظهار هذا الجهاز للآخرين» مفعلاً.")),
     h("div",{class:"row"},h("button",{class:"btn ok",onclick:()=>{if(av)ls("zt-av",JSON.stringify(av));ov.remove();devReg();toast("✔")}},L("Save","حفظ")),h("button",{class:"btn g",onclick:()=>ov.remove()},L("Cancel","إلغاء")))],400)}
 async function devMapLoad(){try{(await devAll()).forEach(d=>{if(d.k==="dev")DEVMAP[d.num]=d.av||null})}catch(e){}}
