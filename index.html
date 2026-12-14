@@ -862,9 +862,9 @@ async function lobby(){
 }
 
 /* ============ calls (ringing) ============ */
-let RING_ST=null;
+let RING_ST=null,RING_CB=null;const RINGSEEN=new Set();
 function listenRing(getCode){
-  const cb=m=>{if(m.k!=="ring")return;
+  const cb=m=>{if(m.k!=="ring")return;if(m.state==="ringing"&&m.callee===me.num&&m.id)RINGSEEN.add(m.id);
     if(m.alert){if(m.caller===me.num){if(RA.list[m.id])raReply(m);return}if(m.state==="cancelled"){raCancel(m.id);return}if(m.state==="ringing"&&m.callee===me.num&&NOW()-m.ts<(m.ttl||300000))raIncoming(m);return}
     if(m.caller===me.num&&RINGS[m.id]){ringReply(m);return}
     if(m.caller===me.num&&m.id&&CALLOUT&&CALLOUT.id===m.id){callUpdate(m)}
@@ -873,7 +873,7 @@ function listenRing(getCode){
   if(TR.fb){subs.push(TR.open("ring","callee",me.num,cb));subs.push(TR.open("ring2","caller",me.num,cb));
     const c=getCode();if(c)subs.push(TR.open("ring3","callee","room:"+c,cb))}
   else subs.push(TR.open("ring","x","x",cb));
-  RCH=subs;RING_CH=subs[0];RING_CH2=subs[1]||subs[0];RING_CH3=subs[2]||subs[0]
+  RING_CB=cb;RCH=subs;RING_CH=subs[0];RING_CH2=subs[1]||subs[0];RING_CH3=subs[2]||subs[0]
 }
 let RING_CH=null,RING_CH2=null,RING_CH3=null,CALLOUT=null,INCALL=null;
 function ringWrite(ch,m){ch.send(m,"tk_ring_"+m.id)}
@@ -2096,7 +2096,7 @@ SC.arab={n:["Burj Al Arab sunset","برج العرب عند الغروب"],ac:"#
 const SCK=Object.keys(SC);
 
 /* ===== v83 update button + new-version notice ===== */
-const APPV="88";
+const APPV="89";
 async function updateNow(){
   toast("🔄 "+L("Getting the latest version…","جارٍ جلب أحدث نسخة…"),5000);
   try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update().catch(()=>{})))}catch(e){}
@@ -2608,11 +2608,19 @@ async function devReg(){
     if(st==="blocked")devBlockedUI();
   }catch(e){}}
 function devBlockedUI(){if($("#devblk"))return;document.body.append(h("div",{id:"devblk",style:"position:fixed;inset:0;z-index:100000;background:#111827;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px"},h("div",{style:"font-size:64px"},"🔒"),h("h2",{},L("This device is blocked by your teacher","هذا الجهاز محظور من المعلم")),h("div",{class:"muted"},L("Ask your teacher to allow it, then press the button.","اطلب من المعلم السماح به ثم اضغط الزر.")),h("button",{class:"btn",onclick:async()=>{const d=await acGet("tk_dev_"+me.num);if(d&&d.st!=="blocked"){location.reload()}else toast("🔒")}},"🔄 "+L("Check again","تحقق مجدداً"))))}
+const SWL={on:ls("zt-wl")==="1",lock:null};
+async function wlGet(){if(!SWL.on||!("wakeLock" in navigator)||document.hidden)return;try{SWL.lock=await navigator.wakeLock.request("screen");SWL.lock.addEventListener("release",()=>{SWL.lock=null})}catch(e){}}
+async function wlToggle(){if(!("wakeLock" in navigator)){toast(L("This browser cannot keep the screen awake. Keep Talk open and the screen on.","هذا المتصفح لا يبقي الشاشة مضاءة. أبقِ Talk مفتوحاً والشاشة تعمل."),6000);return}SWL.on=!SWL.on;ls("zt-wl",SWL.on?"1":"0");if(SWL.on)await wlGet();else{try{SWL.lock&&SWL.lock.release()}catch(e){}SWL.lock=null}}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){wlGet();setTimeout(devReg,1200);try{ringPoll()}catch(e){}}});setTimeout(wlGet,2500);
+async function ringPoll(){if(!acOnline()||!me.num||INMEET||JOINING||!RING_CB)return;
+  try{const q=await TR.fs.collection("tmsg").where("callee","==",me.num).get();q.docs.forEach(d=>{const m=d.data();if(m.k==="ring"&&m.state==="ringing"&&m.caller!==me.num&&!RINGSEEN.has(m.id)&&NOW()-(m.ts||0)<(m.ttl||40000))RING_CB(m)})}catch(e){}}
+setInterval(()=>{if(!document.hidden)ringPoll()},9000);
 const devOn=d=>Date.now()-(d.seen||0)<devSeenMs;
 const devAgo=d=>{const m=Math.round((Date.now()-(d.seen||0))/60000);return m<1?L("now","الآن"):m<60?m+L(" min ago"," د"):Math.round(m/60)+L(" h ago"," س")};
 let DEVOPTS=null,DEVTM=null;
 function devClose(){const w=$("#devwin");if(w)w.remove();clearInterval(DEVTM);ls("zt-devopen","0")}
-function devToggle(){if($("#devwin"))devClose();else devPanel(DEVOPTS)}
+let DEVFORCE=false,DEVCNT=0;
+function devToggle(){if($("#devwin"))devClose();else{if(INMEET)DEVFORCE=true;devPanel(DEVOPTS)}}
 async function devPanel(opts){
   if(opts)DEVOPTS=opts;const old=$("#devwin");if(old){old.remove()}
   const isM=MASTER_ED&&msIsMaster();ls("zt-devopen","1");
@@ -2624,6 +2632,7 @@ async function devPanel(opts){
     h("div",{class:"small muted"},L("This device: ","هذا الجهاز: ")+(ls("zt-name")||me.name||"?")+" · #"+me.num+" · "+devModel()),
     h("div",{class:"row",style:"flex-wrap:nowrap"},nk),h("div",{class:"row",style:"flex-wrap:nowrap"},ph,h("button",{class:"btn sm",onclick:()=>{ls("zt-myphone",ph.value.replace(/\D/g,""));ls("zt-devnick",nk.value.trim());devReg();toast("✔")}},L("Save","حفظ"))),
     tog(L("👁 Show this device to others","👁 إظهار هذا الجهاز للآخرين"),"zt-devvis",true),
+    h("div",{class:"row",style:"justify-content:space-between;gap:6px"},h("span",{class:"small"},L("🟢 Stay online (keep screen awake)","🟢 ابقَ متصلاً (إبقاء الشاشة مضاءة)")),h("button",{class:"btn sm "+(SWL.on?"ok":"g"),onclick:async e=>{await wlToggle();e.target.className="btn sm "+(SWL.on?"ok":"g");e.target.textContent=!("wakeLock" in navigator)?L("Not supported here","غير مدعوم هنا"):SWL.on?"✔ ON":"OFF"}},!("wakeLock" in navigator)?L("Not supported here","غير مدعوم هنا"):SWL.on?"✔ ON":"OFF")),
     tog(L("📍 Share my location with the teacher only","📍 مشاركة موقعي مع المعلم فقط"),"zt-devloc",false));
   const bar=h("div",{style:"display:flex;align-items:center;gap:6px;cursor:grab;touch-action:none;padding:2px 0"},h("b",{style:"flex:1"},"📱 "+L("Devices","الأجهزة")),
     h("button",{class:"btn g sm",title:L("My device settings","إعدادات جهازي"),onclick:()=>{settings.style.display=settings.style.display==="none"?"flex":"none"}},"⚙️"),
@@ -2654,7 +2663,10 @@ async function devPanel(opts){
   q.oninput=draw;draw();clearInterval(DEVTM);DEVTM=setInterval(()=>{if(!document.hidden)draw()},12000)}
 function devFab(){if($("#devfab"))return;document.body.append(h("button",{id:"devfab",title:L("Devices list (show / hide)","قائمة الأجهزة (إظهار / إخفاء)"),style:"position:fixed;left:8px;top:450px;width:40px;height:40px;border-radius:50%;border:0;background:#0284c7;color:#fff;font-size:20px;z-index:45;box-shadow:0 2px 10px #0006;cursor:pointer",onclick:devToggle},"📱"))}
 setInterval(()=>{devFab();const e=$("#devfab");if(e){dockify(e,"devfab");e.style.display=dockShown()?"":"none"}},1200);
-setTimeout(()=>{if(ls("zt-devopen")==="1"&&!$("#devwin"))devPanel()},2500);
+setInterval(()=>{const w=$("#devwin");
+  if(INMEET){if(w&&!DEVFORCE){w.remove();clearInterval(DEVTM)}return}
+  DEVFORCE=false;if(!w&&ls("zt-devopen")!=="0"&&innerWidth>=700&&!$("#devblk")&&me.num)devPanel()},1500);
+setInterval(async()=>{try{const ds=await devAll();DEVCNT=ds.filter(d=>d.num!==me.num&&devOn(d)&&d.st==="ok"&&d.vis!==false).length;const f=$("#devfab");if(f){let b=f.querySelector(".bd");if(!b){b=h("span",{class:"bd",style:"position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;border-radius:8px;background:#ef4444;color:#fff;font:700 11px/16px system-ui;text-align:center;padding:0 3px"});f.append(b)}b.textContent=DEVCNT;b.style.display=DEVCNT?"":"none"}}catch(e){}},30000);
 setTimeout(devReg,4000);setInterval(()=>{if(!document.hidden)devReg()},300000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(devReg,1500)});
 
@@ -2686,11 +2698,12 @@ async function cpTest(){
   const done=()=>{streams.forEach(s=>s.getTracks().forEach(t=>t.stop()));try{pc&&pc.close()}catch(x){}cancelAnimationFrame(raf);ov.remove()};
   const ov=dlg([h("h2",{},"🩺 "+L("Test my device","فحص جهازي")),row("dev",L("Device","الجهاز")),row("sec",L("Secure connection (https)","اتصال آمن (https)")),row("mic",L("Microphone","الميكروفون")),meter,row("cam",L("Camera","الكاميرا")),vid,
     row("spk",L("Speaker","السماعة")),h("button",{class:"btn sm",onclick:()=>{startRing("chime",.8);setTimeout(stopRing,1600);rows.spk.set(null,L("Did you hear it? If not, raise the volume.","هل سمعته؟ إن لم يكن ارفع الصوت."))}},"🔊 "+L("Play a sound","شغّل صوتاً")),
-    row("net",L("Network","الشبكة")),row("shr",L("Screen share","مشاركة الشاشة")),row("app",L("Installed as an app","مثبت كتطبيق")),
+    row("net",L("Network","الشبكة")),row("alr",L("Alerts when Talk is closed","التنبيهات عند إغلاق Talk")),row("shr",L("Screen share","مشاركة الشاشة")),row("app",L("Installed as an app","مثبت كتطبيق")),
     h("div",{class:"row",style:"flex-wrap:wrap"},h("button",{class:"btn ok sm",onclick:cpInstall},"📲 "+L("Install app","تثبيت التطبيق")),h("button",{class:"btn g",onclick:done},L("Close","إغلاق")))],440);
   rows.dev.set(!e.inapp||null,devModel(),e.inapp?L("Inside another app: open it in your browser.","داخل تطبيق آخر: افتحه في المتصفح."):"");
   rows.sec.set(e.secure,e.secure?L("OK","جيد"):L("Not secure","غير آمن"));
   rows.shr.set(e.share?true:null,e.share?L("Supported","مدعومة"):L("Not on phones — use Files / Board instead","غير متاحة على الهواتف — استخدم الملفات / السبورة"));
+  {const pu="PushManager" in window&&"Notification" in window;rows.alr.set(pu?(e.ios&&!e.standalone?null:true):null,pu?(e.ios&&!e.standalone?L("Install the app first (Add to Home Screen)","ثبّت التطبيق أولاً (إضافة إلى الشاشة الرئيسية)"):L("Phone alerts supported","تنبيهات الهاتف مدعومة")):L("Not supported here — keep Talk open, or connect Telegram","غير مدعومة هنا — أبقِ Talk مفتوحاً أو اربط تيليجرام"))}
   rows.app.set(e.standalone?true:null,e.standalone?L("Yes","نعم"):L("No (optional)","لا (اختياري)"));
   if(!e.gum){rows.mic.set(false,L("Not supported","غير مدعوم"));rows.cam.set(false,L("Not supported","غير مدعوم"))}
   else{
