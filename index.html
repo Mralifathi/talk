@@ -865,6 +865,7 @@ async function lobby(){
 let RING_ST=null;
 function listenRing(getCode){
   const cb=m=>{if(m.k!=="ring")return;
+    if(m.alert){if(m.caller===me.num){if(RA.list[m.id])raReply(m);return}if(m.state==="cancelled"){raCancel(m.id);return}if(m.state==="ringing"&&m.callee===me.num&&NOW()-m.ts<(m.ttl||300000))raIncoming(m);return}
     if(m.caller===me.num&&RINGS[m.id]){ringReply(m);return}
     if(m.caller===me.num&&m.id&&CALLOUT&&CALLOUT.id===m.id){callUpdate(m)}
     else if(m.caller!==me.num&&(m.callee===me.num||(m.callee&&m.callee.startsWith("room:")&&m.callee==="room:"+getCode()))&&m.state==="ringing"&&NOW()-m.ts<40000)incoming(m)};
@@ -1634,7 +1635,7 @@ function dirView(opts){
       h("div",{class:"row",style:"flex-wrap:nowrap"},si),
       h("button",{class:"btn sm "+(STATON?"ok":"g"),style:"align-self:flex-start",onclick:()=>{statToggle()}},"📡 "+L("Show who is On / Away / Off","أظهر من متصل / بعيد / غير متصل")+": "+(STATON?"ON":"OFF")),
       h("div",{class:"row",style:"gap:6px"},chips,h("button",{class:"btn g sm",onclick:()=>{shown.forEach(r=>sel[r.num]=true);draw()}},t("selAll"))),
-      h("div",{class:"row",style:"gap:6px"},h("button",{class:"btn sm ok",disabled:!picked.length,onclick:()=>opts.call(picked.filter(r=>r.num))},"📞 "+t("callSel")+" ("+picked.length+")"),h("button",{class:"btn sm g",disabled:!picked.length,onclick:()=>alertRows(picked)},"🔔 "+L("Alert selected","نبّه المحددين")),h("button",{class:"btn sm",disabled:!shown.length,onclick:()=>opts.call(shown.filter(r=>r.num))},"📞 "+t("callAll")+" ("+shown.length+")")),
+      h("div",{class:"row",style:"gap:6px"},h("button",{class:"btn sm ok",disabled:!picked.length,onclick:()=>opts.call(picked.filter(r=>r.num))},"📞 "+t("callSel")+" ("+picked.length+")"),h("button",{class:"btn sm",style:"background:#dc2626;color:#fff",onclick:()=>raStart(picked.length?picked:null)},"📣 "+L("Ring class","رنين الصف")),h("button",{class:"btn sm g",disabled:!picked.length,onclick:()=>alertRows(picked)},"🔔 "+L("Alert selected","نبّه المحددين")),h("button",{class:"btn sm",disabled:!shown.length,onclick:()=>opts.call(shown.filter(r=>r.num))},"📞 "+t("callAll")+" ("+shown.length+")")),
       ...(list.length?list:[h("div",{class:"small muted"},t("noNums"))]),
       h("div",{class:"row",style:"flex-wrap:nowrap;gap:6px"},nm,nu,h("button",{class:"btn g sm",onclick:()=>{const d=nu.value.replace(/\D/g,"");if(!nm.value.trim()||d.length<3){return}addContact(d,nm.value.trim());nm.value="";nu.value="";draw()}},"➕"),h("button",{class:"btn sm",title:L("Add person with phones & apps","إضافة شخص بأرقام هواتف وتطبيقات"),onclick:()=>contactEditor({})},"👤➕")),
       (IS_HOSTISH()?h("button",{class:"btn g sm",onclick:dirEditor},"📒 "+t("editList")):null));
@@ -2095,7 +2096,7 @@ SC.arab={n:["Burj Al Arab sunset","برج العرب عند الغروب"],ac:"#
 const SCK=Object.keys(SC);
 
 /* ===== v83 update button + new-version notice ===== */
-const APPV="85";
+const APPV="86";
 async function updateNow(){
   toast("🔄 "+L("Getting the latest version…","جارٍ جلب أحدث نسخة…"),5000);
   try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update().catch(()=>{})))}catch(e){}
@@ -2499,6 +2500,7 @@ async function msLogin(){
       ov.remove();ls("zt-ms",JSON.stringify({r:"member",u:m.u}));ls("zt-name",m.name||m.u);msMemberJoin(m)}},L("Login and join","دخول وانضمام")),
     h("button",{class:"btn g",onclick:()=>{ov.remove();msSignup()}},L("Create account","إنشاء حساب"))],380)}
 async function msMemberJoin(m){
+  try{if(me.num&&m.num!==me.num){m.num=me.num;await acSet("ms_m_"+m.u,m)}}catch(e){}
   const cfg=await msCfg();const room=cfg&&cfg.room;me.name=m.name||m.u;
   if(!room){dlg([h("h2",{},"⏳"),h("div",{},L("Logged in. The class room has not started yet. Try again in a moment.","تم الدخول. لم تبدأ غرفة الصف بعد. حاول بعد قليل.")),h("button",{class:"btn",onclick:e=>{e.target.closest(".ov").remove();msMemberJoin(m)}},"🔄 "+L("Check again","تحقق مجدداً")),h("button",{class:"btn g",onclick:e=>e.target.closest(".ov").remove()},L("Close","إغلاق"))],360);return}
   document.querySelectorAll(".ov").forEach(o=>o.remove());await enter(room,false)}
@@ -2510,6 +2512,76 @@ function msRow(){if(!MASTER_ED)return null;return h("div",{class:"row",style:"fl
   h("button",{class:"btn g sm",id:"msmem",onclick:()=>msLogin()},"👤 "+L("Member login","دخول عضو")),
   h("button",{class:"btn g sm",id:"mssign",onclick:()=>msSignup()},"🙋 "+L("Sign up","تسجيل")))}
 setTimeout(()=>{if(MASTER_ED&&Q.get("ms")==="1"&&!window.__msAuto){window.__msAuto=1;msSignup()}},1800);
+
+/* ===== v86 Ring class: flashing alert + looping sound ===== */
+const RA={list:{},panel:null,timer:null,shown:{}};
+const RA_PAL={rainbow:["#ef4444","#3b82f6","#22c55e","#eab308","#a855f7","#f97316"],fire:["#dc2626","#f97316","#fbbf24"],ocean:["#0ea5e9","#22d3ee","#6366f1","#14b8a6"],siren:["#ef4444","#1d4ed8"]};
+(function(){const s=document.createElement("style");s.textContent="@keyframes raflash{to{filter:hue-rotate(0)}}#raov{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;font-family:system-ui;transition:background .35s}#raov .rab{background:rgba(0,0,0,.55);border-radius:22px;padding:24px 20px;max-width:420px;width:92%;display:flex;flex-direction:column;gap:12px;align-items:center}#raov .rab h1{margin:0;font-size:30px}#raov .rab .bg{font-size:64px;animation:rapulse .6s infinite alternate}@keyframes rapulse{to{transform:scale(1.25)}}#raov button{font:700 18px system-ui;border:0;border-radius:14px;padding:14px;width:100%;cursor:pointer}";document.head.append(s)})();
+function raRows(){return dirRows().filter(r=>r.num)}
+async function raStart(picked){
+  let rows=picked&&picked.length?picked.filter(r=>r.num):raRows();
+  let ms=[];if(typeof MASTER_ED!=="undefined"&&MASTER_ED&&msIsMaster()){try{ms=(await msMembers()).filter(m=>m.st==="ok"&&m.num&&m.num!==me.num)}catch(e){}}
+  const msg=h("input",{class:"inp",value:L("Class is live now! Please join.","الحصة بدأت الآن! يرجى الانضمام."),maxlength:80});
+  const snd=h("select",{class:"inp"},TONES.filter(x=>x!=="none"&&x!=="custom").map(x=>h("option",{value:x,selected:x==="classic"},t("tones")[x])));
+  const pal=h("select",{class:"inp"},[["rainbow",L("Rainbow","ألوان قوس قزح")],["fire",L("Fire (red-orange)","نار")],["ocean",L("Ocean (blue-green)","محيط")],["siren",L("Siren (red-blue)","صفارة")]].map(([v,l])=>h("option",{value:v},l)));
+  const at=h("input",{class:"inp",type:"time"});const alsoM=h("input",{type:"checkbox",checked:true});const useMs=h("input",{type:"checkbox",checked:ms.length>0});
+  const ov=dlg([h("h2",{},"📣 "+L("Ring class","رنين الصف")),
+    h("div",{class:"small muted"},(picked&&picked.length?L("Ringing the people you selected: ","سيرن للمحددين: "):L("Ringing everyone in your list: ","سيرن للجميع في قائمتك: "))+rows.length),
+    msg,h("div",{class:"small muted"},L("Sound","الصوت")),snd,h("div",{class:"small muted"},L("Flash colours","ألوان الوميض")),pal,
+    h("div",{class:"small muted"},L("Ring at a time (optional, keep this page open)","الرنين في وقت محدد (اختياري، أبقِ الصفحة مفتوحة)")),at,
+    ms.length?h("label",{class:"row"},useMs," "+L("Also ring Master members who are signed in ("+ms.length+")","ورنين أعضاء Master المسجلين ("+ms.length+")")):null,
+    h("label",{class:"row"},alsoM," "+L("Also send phone / Telegram alerts (for closed apps)","وأرسل تنبيه الهاتف / تيليجرام (للتطبيقات المغلقة)")),
+    h("button",{class:"btn ok",onclick:async()=>{
+      const all=rows.slice();if(useMs.checked)ms.forEach(m=>{if(!all.some(r=>r.num===m.num))all.push({name:m.name||m.u,num:m.num,key:m.num})});
+      if(!all.length){toast(L("No one with a number yet. Add numbers in the 📒 list.","لا أحد لديه رقم بعد. أضف أرقاماً في القائمة 📒."),5000);return}
+      const o={text:msg.value.trim()||L("Class is live now!","الحصة بدأت!"),snd:snd.value,pal:pal.value,also:alsoM.checked};ov.remove();
+      if(at.value){const [hh,mm]=at.value.split(":").map(Number);const d=new Date();d.setHours(hh,mm,0,0);const wait=d-Date.now();if(wait>0){clearTimeout(RA.timer);RA.timer=setTimeout(()=>raSend(all,o),wait);toast("⏰ "+L("Will ring at ","سيرن عند ")+at.value,6000);return}}
+      raSend(all,o)}},"📣 "+L("Ring now","ارن الآن")),
+    h("button",{class:"btn g",onclick:()=>ov.remove()},L("Cancel","إلغاء"))],440)}
+async function raSend(list,o){
+  const n=ls("zt-name")||me.name;if(!n){askName(()=>raSend(list,o));return}me.name=n;
+  if(!INMEET){SKIPINV=true;await enter(newCode(),true);if(!INMEET)return}
+  if(!RCH.length)listenRing(()=>ROOM);
+  const ttl=300000;RA.list={};
+  list.forEach(c=>{const id=rid();const m={k:"ring",id,caller:me.num,callerName:me.name,callee:c.num,room:ROOM,state:"ringing",alert:1,txt:o.text,snd:o.snd,pal:o.pal,ttl};RA.list[id]={id,name:c.name,num:c.num,st:"ringing",m};ringWrite(RING_CH,m)});
+  setTimeout(()=>{Object.values(RA.list).forEach(x=>{if(x.st==="ringing"){x.st="none"}});raDraw()},ttl);
+  if(o.also){try{const link=alertLink();pushAlert(list,link);tgAlert(list,link)}catch(e){}}
+  raPanel()}
+function raReply(m){const x=RA.list[m.id];if(!x)return;x.st={accepted:"joined",declined:"stopped",snoozed:"snoozed"}[m.state]||x.st;if(x.st==="joined")toast("✅ "+x.name+" "+t("joined"));raDraw()}
+const RA_ICON={ringing:"🔔",joined:"✅",snoozed:"⏰",stopped:"✖",none:"—"};
+function raDraw(){const p=RA.panel;if(!p||!document.body.contains(p.ov))return;const xs=Object.values(RA.list);
+  p.box.replaceChildren(...xs.map(x=>h("div",{class:"prow"},h("span",{style:"font-size:20px"},RA_ICON[x.st]||""),h("span",{class:"nm"},x.name),h("span",{class:"pill"},"#"+x.num),h("span",{class:"small muted"},{ringing:L("ringing","يرن"),joined:L("joined","انضم"),snoozed:L("snoozed","مؤجل"),stopped:L("stopped","أوقف"),none:L("no answer","لا رد")}[x.st]),
+    x.st==="ringing"||x.st==="snoozed"?h("button",{class:"btn g sm",onclick:()=>{const r={...x.m,state:"cancelled"};ringWrite(RING_CH,r);x.st="stopped";raDraw()}},"⏹"):null)));
+  const c={joined:0,ringing:0};xs.forEach(x=>{if(c[x.st]!==undefined)c[x.st]++});p.cnt.textContent="✅ "+c.joined+"  🔔 "+c.ringing+"  / "+xs.length}
+function raPanel(){if(RA.panel&&document.body.contains(RA.panel.ov))RA.panel.ov.remove();
+  const box=h("div",{class:"col",style:"gap:6px;max-height:320px;overflow:auto"}),cnt=h("b",{});
+  const ov=dlg([h("h2",{},"📣 "+L("Who answered","من أجاب")),cnt,box,
+    h("div",{class:"row",style:"flex-wrap:wrap"},h("button",{class:"btn",onclick:()=>{Object.values(RA.list).forEach(x=>{if(x.st==="none"||x.st==="stopped"){const id=rid();const m={...x.m,id,state:"ringing",ts:undefined};delete RA.list[x.id];x.id=id;x.m=m;x.st="ringing";RA.list[id]=x;ringWrite(RING_CH,m)}});raDraw()}},"🔁 "+L("Ring again unanswered","أعد الرنين لمن لم يجب")),
+      h("button",{class:"btn r",onclick:()=>{Object.values(RA.list).forEach(x=>{if(x.st==="ringing"||x.st==="snoozed"){ringWrite(RING_CH,{...x.m,state:"cancelled"});x.st="stopped"}});raDraw()}},"⏹ "+L("Stop all","إيقاف الكل")),
+      h("button",{class:"btn g",onclick:()=>ov.remove()},L("Close","إغلاق")))],440);
+  RA.panel={ov,box,cnt};raDraw()}
+/* receiver */
+function raCancel(id){if(RA.shown[id]){RA.shown[id].gone=true;raClose()}}
+function raClose(){const o=$("#raov");o&&o.remove();clearInterval(RA.fl);clearInterval(RA.tt);clearInterval(RA.vb);stopRing();try{document.title="Talk"}catch(e){}}
+function raIncoming(m){
+  if(BLK()[m.caller])return;if(RA.shown[m.id]&&(RA.shown[m.id].gone||RA.shown[m.id].open))return;
+  if(INMEET&&m.room===ROOM)return;
+  RA.shown[m.id]={open:true};raShow(m)}
+function raShow(m){
+  raClose();const st=RA.shown[m.id]=RA.shown[m.id]||{};st.open=true;st.gone=false;
+  const cols=RA_PAL[m.pal]||RA_PAL.rainbow;let i=0;
+  const reply=s=>ringWrite(RING_CH2||RING_CH,{...m,state:s});
+  const ov=h("div",{id:"raov"},h("div",{class:"rab"},h("div",{class:"bg"},"📣"),h("h1",{},m.txt||L("Class is live now!","الحصة بدأت!")),h("div",{style:"font-size:20px"},(m.callerName||"")+(m.caller?" · #"+m.caller:"")),
+    h("button",{style:"background:#22c55e;color:#fff",onclick:()=>{clog(m,"answered");raClose();st.open=false;ENTER_NOCAM=false;const n=ls("zt-name")||me.name;const go=()=>acceptCall(m);if(!n)askName(go);else{me.name=n;go()}}},"🎥 "+L("Join now","انضم الآن")),
+    h("button",{style:"background:#0ea5e9;color:#fff",onclick:()=>{clog(m,"answered");raClose();st.open=false;ENTER_NOCAM=true;const n=ls("zt-name")||me.name;const go=()=>acceptCall(m);if(!n)askName(go);else{me.name=n;go()}}},"🎤 "+L("Join with audio only","انضم بالصوت فقط")),
+    h("button",{style:"background:#f59e0b;color:#000",onclick:()=>{reply("snoozed");raClose();st.open=false;setTimeout(()=>{if(!st.gone)raShow(m)},60000);toast("⏰ "+L("Ringing again in 1 minute","سيرن مجدداً بعد دقيقة"))}},"⏰ "+L("Snooze 1 minute","تأجيل دقيقة")),
+    h("button",{style:"background:#475569;color:#fff",onclick:()=>{clog(m,"declined");reply("declined");raClose();st.open=false;st.gone=true}},"✖ "+L("Stop","إيقاف"))));
+  document.body.append(ov);ov.style.background=cols[0];
+  RA.fl=setInterval(()=>{i=(i+1)%cols.length;ov.style.background=cols[i]},450);
+  let tt=0;RA.tt=setInterval(()=>{tt^=1;try{document.title=tt?"📣 "+(m.txt||"CLASS"):"🔔 Talk"}catch(e){}},700);
+  RA.vb=setInterval(()=>{try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}},2500);
+  startRing(m.snd||ls("zt-ring")||"marimba",1);clearTimeout(RING.max);RING.max=setTimeout(raClose,Math.max(10000,(m.ttl||300000)-(NOW()-(m.ts||NOW()))));
+  clog(m,"missed");addContact(m.caller,m.callerName||"?");incomingNotify(m.callerName||"?")}
 
 </script>
 </body>
