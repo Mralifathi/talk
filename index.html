@@ -928,12 +928,12 @@ async function iceLoad(){
     if(d.iceServers&&d.iceServers.length){ICE.iceServers=d.iceServers.concat(ICE.iceServers.slice(0,1));ICEOK=Date.now()}
   }catch(e){}
 }
-async function enter(code,creator,ph){try{devReg()}catch(e){}await iceLoad();try{msHook(code,creator)}catch(e){}
+async function enter(code,creator,ph){try{devReg()}catch(e){}await Promise.race([iceLoad(),new Promise(r=>setTimeout(r,700))]);try{msHook(code,creator)}catch(e){}
   if(JOINING||INMEET)return;JOINING=true;stopRing();MISMATCH=false;me.ph=ph||0;
   ROOM=code;me.creator=!!creator;me.joined=NOW();me.hand=false;me.sharing=false;
   $("#app").replaceChildren(h("div",{class:"center"},h("div",{class:"card",style:"text-align:center"},h("h2",{},"…"))));
-  await TR.init();
-  if(!LOC.audio&&!LOC.video){LOC.audio=await getAudio();LOC.video=await getVideo()}
+  const _med=(!LOC.audio&&!LOC.video)?(async()=>{LOC.audio=await getAudio();LOC.video=await getVideo()})():null;
+  await TR.init();if(_med)await _med;
   if(ENTER_NOCAM||LOW){if(LOC.video){LOC.video.stop();LOC.video=null}ENTER_NOCAM=false}
   me.cam=!!LOC.video;me.mic=LOC.audio?LOC.audio.enabled:false;
   CH=TR.open("room-"+ROOM,"room",ROOM,onRoomMsg);
@@ -2096,7 +2096,7 @@ SC.arab={n:["Burj Al Arab sunset","برج العرب عند الغروب"],ac:"#
 const SCK=Object.keys(SC);
 
 /* ===== v83 update button + new-version notice ===== */
-const APPV="87";
+const APPV="88";
 async function updateNow(){
   toast("🔄 "+L("Getting the latest version…","جارٍ جلب أحدث نسخة…"),5000);
   try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update().catch(()=>{})))}catch(e){}
@@ -2658,6 +2658,61 @@ setTimeout(()=>{if(ls("zt-devopen")==="1"&&!$("#devwin"))devPanel()},2500);
 setTimeout(devReg,4000);setInterval(()=>{if(!document.hidden)devReg()},300000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(devReg,1500)});
 
+/* ===== v88 compatibility check, device self-test, install help ===== */
+function cpEnv(){const u=navigator.userAgent;
+  const ios=/iPhone|iPad|iPod/.test(u)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  return {inapp:/FBAN|FBAV|Instagram|Snapchat|Line\/|MicroMessenger|TikTok|musical_ly|Twitter|LinkedInApp|Pinterest|GSA\/|; wv\)|WhatsApp|Telegram/i.test(u),ios,android:/Android/.test(u),
+    standalone:matchMedia("(display-mode: standalone)").matches||navigator.standalone===true,secure:window.isSecureContext,
+    gum:!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia),rtc:!!window.RTCPeerConnection,share:!!(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia)}}
+function cpBanner(){
+  const e=cpEnv();let msg=null,kind="";
+  if(!e.secure){msg=L("This page is not on a secure (https) address, so the camera and mic are blocked.","هذه الصفحة ليست على عنوان آمن (https) لذلك الكاميرا والميكروفون محظوران.");kind="r"}
+  else if(!e.gum||!e.rtc){msg=L("This browser cannot run live meetings. Please open Talk in Chrome, Edge, Firefox or Safari.","هذا المتصفح لا يدعم الاجتماعات المباشرة. افتح Talk في Chrome أو Edge أو Firefox أو Safari.");kind="r"}
+  else if(e.inapp){msg=L("You opened Talk inside another app (WhatsApp, Telegram, Facebook, Instagram…). Camera and mic may be blocked here. Open it in your browser.","فتحت Talk داخل تطبيق آخر (واتساب، تيليجرام، فيسبوك، إنستغرام…). قد تُحجب الكاميرا والميكروفون. افتحه في المتصفح.");kind="y"}
+  if(!msg||sessionStorage.getItem("zt-cpx")==="1"||$("#cpbar"))return;
+  const url=location.href.split("#")[0];
+  const open=e.android?h("a",{class:"btn sm ok",style:"text-decoration:none",href:"intent://"+location.host+location.pathname+location.search+"#Intent;scheme=https;package=com.android.chrome;end"},"🌐 "+L("Open in Chrome","افتح في Chrome")):null;
+  const cp=h("button",{class:"btn sm "+(open?"g":"ok"),onclick:()=>{(navigator.clipboard?navigator.clipboard.writeText(url):Promise.reject()).then(()=>toast("✔ "+L("Link copied. Paste it in Chrome / Safari.","نُسخ الرابط. الصقه في Chrome / Safari.")),()=>toast(url,8000))}},"📋 "+L("Copy link","نسخ الرابط"));
+  document.body.append(h("div",{id:"cpbar",style:"position:fixed;left:0;right:0;top:0;z-index:99998;padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font:600 14px system-ui;color:"+(kind==="r"?"#fff":"#1f2937")+";background:"+(kind==="r"?"#dc2626":"#fbbf24")},h("span",{style:"flex:1;min-width:200px"},"⚠️ "+msg),open,cp,h("button",{class:"btn g sm",onclick:()=>{sessionStorage.setItem("zt-cpx","1");$("#cpbar").remove()}},"✕")))}
+function cpInstall(){
+  const e=cpEnv();if(e.standalone){toast("✅ "+L("Already installed as an app.","مثبت كتطبيق بالفعل."));return}
+  if(DEFER){DEFER.prompt();return}
+  if(e.ios){const ov=dlg([h("h2",{},"📲 "+L("Install on iPhone / iPad","التثبيت على آيفون / آيباد")),h("ol",{style:"line-height:1.8"},h("li",{},L("Open this page in Safari (not inside another app).","افتح هذه الصفحة في Safari (وليس داخل تطبيق آخر).")),h("li",{},L("Press the Share button ⬆️.","اضغط زر المشاركة ⬆️.")),h("li",{},L("Choose “Add to Home Screen”.","اختر «إضافة إلى الشاشة الرئيسية».")),h("li",{},L("Open Talk from the new icon.","افتح Talk من الأيقونة الجديدة."))),h("button",{class:"btn",onclick:()=>ov.remove()},"OK")],380);return}
+  toast(L("Open the browser menu ⋮ and choose “Install app” or “Add to Home screen”.","افتح قائمة المتصفح ⋮ واختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».") ,8000)}
+async function cpTest(){
+  const e=cpEnv();const rows={};let streams=[],pc=null,raf=0;
+  const row=(k,label)=>{const st=h("span",{style:"font-weight:700"},"…"),ex=h("div",{class:"small muted"});rows[k]={set:(ok,txt,extra)=>{st.textContent=(ok===true?"✅ ":ok===false?"❌ ":"⚠️ ")+txt;if(extra!==undefined)ex.textContent=extra}};return h("div",{class:"col",style:"gap:2px;padding:6px 0;border-bottom:1px solid #fff2"},h("div",{class:"row",style:"justify-content:space-between;gap:8px"},h("span",{},label),st),ex)};
+  const meter=h("div",{style:"height:8px;background:#334155;border-radius:4px;overflow:hidden"},h("div",{id:"cpm",style:"height:100%;width:0;background:#22c55e"}));const vid=h("video",{autoplay:true,muted:true,playsinline:true,style:"width:100%;max-height:150px;border-radius:8px;background:#000;display:none"});
+  const done=()=>{streams.forEach(s=>s.getTracks().forEach(t=>t.stop()));try{pc&&pc.close()}catch(x){}cancelAnimationFrame(raf);ov.remove()};
+  const ov=dlg([h("h2",{},"🩺 "+L("Test my device","فحص جهازي")),row("dev",L("Device","الجهاز")),row("sec",L("Secure connection (https)","اتصال آمن (https)")),row("mic",L("Microphone","الميكروفون")),meter,row("cam",L("Camera","الكاميرا")),vid,
+    row("spk",L("Speaker","السماعة")),h("button",{class:"btn sm",onclick:()=>{startRing("chime",.8);setTimeout(stopRing,1600);rows.spk.set(null,L("Did you hear it? If not, raise the volume.","هل سمعته؟ إن لم يكن ارفع الصوت."))}},"🔊 "+L("Play a sound","شغّل صوتاً")),
+    row("net",L("Network","الشبكة")),row("shr",L("Screen share","مشاركة الشاشة")),row("app",L("Installed as an app","مثبت كتطبيق")),
+    h("div",{class:"row",style:"flex-wrap:wrap"},h("button",{class:"btn ok sm",onclick:cpInstall},"📲 "+L("Install app","تثبيت التطبيق")),h("button",{class:"btn g",onclick:done},L("Close","إغلاق")))],440);
+  rows.dev.set(!e.inapp||null,devModel(),e.inapp?L("Inside another app: open it in your browser.","داخل تطبيق آخر: افتحه في المتصفح."):"");
+  rows.sec.set(e.secure,e.secure?L("OK","جيد"):L("Not secure","غير آمن"));
+  rows.shr.set(e.share?true:null,e.share?L("Supported","مدعومة"):L("Not on phones — use Files / Board instead","غير متاحة على الهواتف — استخدم الملفات / السبورة"));
+  rows.app.set(e.standalone?true:null,e.standalone?L("Yes","نعم"):L("No (optional)","لا (اختياري)"));
+  if(!e.gum){rows.mic.set(false,L("Not supported","غير مدعوم"));rows.cam.set(false,L("Not supported","غير مدعوم"))}
+  else{
+    try{const s=await navigator.mediaDevices.getUserMedia({audio:true});streams.push(s);const ctx=new(window.AudioContext||window.webkitAudioContext)(),an=ctx.createAnalyser();an.fftSize=256;ctx.createMediaStreamSource(s).connect(an);const buf=new Uint8Array(an.frequencyBinCount);let peak=0;
+      const tick=()=>{an.getByteFrequencyData(buf);const v=Math.max(...buf);peak=Math.max(peak,v);const m=$("#cpm");if(m)m.style.width=Math.min(100,v/1.6)+"%";raf=requestAnimationFrame(tick)};tick();
+      rows.mic.set(null,L("Allowed — say something…","مسموح — قل شيئاً…"));setTimeout(()=>{rows.mic.set(peak>20?true:null,peak>20?L("Working — your voice was heard","يعمل — سُمع صوتك"):L("Allowed but silent. Check the mic is not muted.","مسموح لكن صامت. تأكد أن الميكروفون غير مكتوم."))},4000)}
+    catch(x){rows.mic.set(false,L("Blocked or missing","محظور أو غير موجود"),L("Tap the 🔒 in the address bar and allow the microphone.","اضغط 🔒 في شريط العنوان واسمح بالميكروفون."))}
+    try{const s=await navigator.mediaDevices.getUserMedia({video:true});streams.push(s);vid.srcObject=s;vid.style.display="block";rows.cam.set(true,L("Working","يعمل"))}
+    catch(x){rows.cam.set(false,L("Blocked or missing","محظور أو غير موجود"),L("Tap the 🔒 in the address bar and allow the camera.","اضغط 🔒 في شريط العنوان واسمح بالكاميرا."))}}
+  if(!e.rtc)rows.net.set(false,L("Not supported","غير مدعوم"));
+  else try{pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"}]});pc.createDataChannel("x");let srf=0,host=0;pc.onicecandidate=ev=>{if(ev.candidate){if(/ typ srflx/.test(ev.candidate.candidate))srf++;if(/ typ host/.test(ev.candidate.candidate))host++}};
+    await pc.setLocalDescription(await pc.createOffer());await new Promise(r=>{const t0=setTimeout(r,5000);pc.onicegatheringstatechange=()=>{if(pc.iceGatheringState==="complete"){clearTimeout(t0);r()}}});
+    rows.net.set(srf>0?true:null,srf>0?L("Good — can connect directly","جيد — يمكن الاتصال مباشرة"):L("Restricted network (school Wi-Fi?). Calls may need Low-data mode or a relay.","شبكة مقيّدة (واي فاي المدرسة؟). قد تحتاج وضع البيانات المنخفضة أو ترحيلاً."),host+" local · "+srf+" public")}
+  catch(x){rows.net.set(null,L("Could not test","تعذر الفحص"))}
+}
+function cpFab(){if($("#cpfab"))return;document.body.append(h("button",{id:"cpfab",title:L("Test my device / install app","فحص جهازي / تثبيت التطبيق"),style:"position:fixed;left:8px;top:496px;width:40px;height:40px;border-radius:50%;border:0;background:#7c3aed;color:#fff;font-size:20px;z-index:45;box-shadow:0 2px 10px #0006;cursor:pointer",onclick:cpTest},"🩺"))}
+setInterval(()=>{cpFab();const e=$("#cpfab");if(e){dockify(e,"cpfab");e.style.display=dockShown()?"":"none"}},1200);
+setTimeout(cpBanner,1200);
+/* faster join: warm up relay list early, never wait long for it */
+setTimeout(()=>{try{iceLoad()}catch(e){}},600);
+
+setTimeout(()=>{if(Q.get("test")==="1")cpTest()},1800);
 </script>
 </body>
 </html>
