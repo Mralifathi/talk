@@ -1626,7 +1626,7 @@ function dirView(opts){
     const inM=n=>INMEET&&peers().some(p=>p.num===n);
     const list=shown.map(r=>h("div",{class:"prow",style:"flex-wrap:wrap;row-gap:4px"},
       h("input",{type:"checkbox",checked:!!sel[r.key],onchange:e=>{sel[r.key]=e.target.checked;draw()}}),
-      h("span",{class:"nm"},(STATON&&r.num?h("i",{class:"st "+onSt(r.num),title:pstL(onSt(r.num))}):null),r.name),(STATON&&r.num?h("span",{class:"small muted"},pstL(onSt(r.num))):null),r.num?h("span",{class:"pill",style:"font-weight:700;letter-spacing:1px"},"#"+r.num):null,inM(r.num)?h("span",{title:t("inCall")},"🟢"):null,
+      avEl(DEVMAP[r.num],r.name,28),h("span",{class:"nm"},(STATON&&r.num?h("i",{class:"st "+onSt(r.num),title:pstL(onSt(r.num))}):null),r.name),(STATON&&r.num?h("span",{class:"small muted"},pstL(onSt(r.num))):null),r.num?h("span",{class:"pill",style:"font-weight:700;letter-spacing:1px"},"#"+r.num):null,inM(r.num)?h("span",{title:t("inCall")},"🟢"):null,
       h("button",{class:"btn g sm",title:L("Edit phone & apps","تعديل الهاتف والتطبيقات"),onclick:()=>contactEditor(r)},"✏️"),
       h("button",{class:"btn g sm",title:L("Alert on phone apps","تنبيه على تطبيقات الهاتف"),onclick:()=>alertRows([r])},"🔔"),
       r.num?h("button",{class:"btn sm",title:t("call"),onclick:()=>{if(STATON&&onSt(r.num)==="off")toast(L("Looks offline — also press 🔔 to alert their phone","يبدو غير متصل — اضغط 🔔 لتنبيه هاتفه"),6000);opts.call([r])}},"📞"):null));
@@ -2096,7 +2096,7 @@ SC.arab={n:["Burj Al Arab sunset","برج العرب عند الغروب"],ac:"#
 const SCK=Object.keys(SC);
 
 /* ===== v83 update button + new-version notice ===== */
-const APPV="89";
+const APPV="90";
 async function updateNow(){
   toast("🔄 "+L("Getting the latest version…","جارٍ جلب أحدث نسخة…"),5000);
   try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update().catch(()=>{})))}catch(e){}
@@ -2525,20 +2525,29 @@ async function raStart(picked){
   const msg=h("input",{class:"inp",value:L("Class is live now! Please join.","الحصة بدأت الآن! يرجى الانضمام."),maxlength:80});
   const snd=h("select",{class:"inp"},TONES.filter(x=>x!=="none"&&x!=="custom").map(x=>h("option",{value:x,selected:x==="classic"},t("tones")[x])));
   const pal=h("select",{class:"inp"},[["rainbow",L("Rainbow","ألوان قوس قزح")],["fire",L("Fire (red-orange)","نار")],["ocean",L("Ocean (blue-green)","محيط")],["siren",L("Siren (red-blue)","صفارة")]].map(([v,l])=>h("option",{value:v},l)));
-  const at=h("input",{class:"inp",type:"time"});const alsoM=h("input",{type:"checkbox",checked:true});const useMs=h("input",{type:"checkbox",checked:ms.length>0});
+  const at=h("input",{class:"inp",type:"time"});const alsoP=h("input",{type:"checkbox",checked:true}),alsoT=h("input",{type:"checkbox",checked:true}),devCb=h("input",{type:"checkbox"});const chP=h("span",{},""),chT=h("span",{},""),chD=h("span",{},"");let DEVL=[];const useMs=h("input",{type:"checkbox",checked:ms.length>0});
   const ov=dlg([h("h2",{},"📣 "+L("Ring class","رنين الصف")),
     h("div",{class:"small muted"},(picked&&picked.length?L("Ringing the people you selected: ","سيرن للمحددين: "):L("Ringing everyone in your list: ","سيرن للجميع في قائمتك: "))+rows.length),
     msg,h("div",{class:"small muted"},L("Sound","الصوت")),snd,h("div",{class:"small muted"},L("Flash colours","ألوان الوميض")),pal,
     h("div",{class:"small muted"},L("Ring at a time (optional, keep this page open)","الرنين في وقت محدد (اختياري، أبقِ الصفحة مفتوحة)")),at,
     ms.length?h("label",{class:"row"},useMs," "+L("Also ring Master members who are signed in ("+ms.length+")","ورنين أعضاء Master المسجلين ("+ms.length+")")):null,
-    h("label",{class:"row"},alsoM," "+L("Also send phone / Telegram alerts (for closed apps)","وأرسل تنبيه الهاتف / تيليجرام (للتطبيقات المغلقة)")),
+    h("div",{class:"small muted"},L("Send the alert through (all at once):","أرسل التنبيه عبر (دفعة واحدة):")),
+    h("div",{class:"small"},"✅ "+L("Inside Talk (flash + sound) — always","داخل Talk (وميض + صوت) — دائماً")),
+    h("label",{class:"row"},devCb," 📱 "+L("Also all online devices ","وكل الأجهزة المتصلة "),chD),
+    h("label",{class:"row"},alsoP," 🔔 "+L("Phone alerts (browser) ","تنبيهات الهاتف (المتصفح) "),chP),
+    h("label",{class:"row"},alsoT," ✈️ "+L("Telegram bot ","بوت تيليجرام "),chT),
+    h("div",{class:"small muted"},L("WhatsApp, Instagram, Snapchat and SMS cannot be sent by Talk. Use the one-tap list after ringing.","واتساب وإنستغرام وسناب وSMS لا يستطيع Talk إرسالها تلقائياً. استخدم قائمة اللمسة الواحدة بعد الرنين.")),
     h("button",{class:"btn ok",onclick:async()=>{
       const all=rows.slice();if(useMs.checked)ms.forEach(m=>{[...new Set([m.num,...(m.nums||[])].filter(Boolean))].forEach(nn=>{if(nn!==me.num&&!all.some(r=>r.num===nn))all.push({name:m.name||m.u,num:nn,key:nn})})});
       if(!all.length){toast(L("No one with a number yet. Add numbers in the 📒 list.","لا أحد لديه رقم بعد. أضف أرقاماً في القائمة 📒."),5000);return}
-      const o={text:msg.value.trim()||L("Class is live now!","الحصة بدأت!"),snd:snd.value,pal:pal.value,also:alsoM.checked};ov.remove();
+      if(devCb.checked)DEVL.forEach(d=>{if(!all.some(r=>r.num===d.num))all.push({name:d.name,num:d.num,key:d.num})});
+      const o={text:msg.value.trim()||L("Class is live now!","الحصة بدأت!"),snd:snd.value,pal:pal.value,alsoP:alsoP.checked,alsoT:alsoT.checked,src:rows};ov.remove();
       if(at.value){const [hh,mm]=at.value.split(":").map(Number);const d=new Date();d.setHours(hh,mm,0,0);const wait=d-Date.now();if(wait>0){clearTimeout(RA.timer);RA.timer=setTimeout(()=>raSend(all,o),wait);toast("⏰ "+L("Will ring at ","سيرن عند ")+at.value,6000);return}}
       raSend(all,o)}},"📣 "+L("Ring now","ارن الآن")),
-    h("button",{class:"btn g",onclick:()=>ov.remove()},L("Cancel","إلغاء"))],440)}
+    h("button",{class:"btn g",onclick:()=>ov.remove()},L("Cancel","إلغاء"))],440);
+  (async()=>{try{const ds=(await devAll()).filter(d=>d.k==="dev"&&d.num!==me.num&&d.st==="ok"&&d.vis!==false&&devOn(d));DEVL=ds;chD.textContent="("+ds.length+")";
+    const nums=[...new Set(rows.map(r=>r.num))].slice(0,80);let p=0,tg=0;await Promise.all(nums.map(async n=>{try{const a=await acGet("tk_push_"+n);if(a&&!a.off&&a.sub&&a.sub.endpoint)p++}catch(e){}try{const b=await acGet("tk_tg_"+n);if(b&&b.chat)tg++}catch(e){}}));
+    chP.textContent="("+p+" / "+nums.length+" "+L("can receive","يستطيعون الاستقبال")+")";chT.textContent="("+tg+" / "+nums.length+" "+L("connected","مرتبطون")+")"}catch(e){}})()}
 async function raSend(list,o){
   const n=ls("zt-name")||me.name;if(!n){askName(()=>raSend(list,o));return}me.name=n;
   if(!INMEET){SKIPINV=true;await enter(newCode(),true);if(!INMEET)return}
@@ -2546,17 +2555,18 @@ async function raSend(list,o){
   const ttl=300000;RA.list={};
   list.forEach(c=>{const id=rid();const m={k:"ring",id,caller:me.num,callerName:me.name,callee:c.num,room:ROOM,state:"ringing",alert:1,txt:o.text,snd:o.snd,pal:o.pal,ttl};RA.list[id]={id,name:c.name,num:c.num,st:"ringing",m};ringWrite(RING_CH,m)});
   setTimeout(()=>{Object.values(RA.list).forEach(x=>{if(x.st==="ringing"){x.st="none"}});raDraw()},ttl);
-  if(o.also){try{const link=alertLink();pushAlert(list,link);tgAlert(list,link)}catch(e){}}
+  RA.src=o.src||[];if(o.alsoP||o.alsoT){try{const link=alertLink();if(o.alsoP)pushAlert(list,link);if(o.alsoT)tgAlert(list,link)}catch(e){}}
   raPanel()}
 function raReply(m){const x=RA.list[m.id];if(!x)return;x.st={accepted:"joined",declined:"stopped",snoozed:"snoozed"}[m.state]||x.st;if(x.st==="joined")toast("✅ "+x.name+" "+t("joined"));raDraw()}
 const RA_ICON={ringing:"🔔",joined:"✅",snoozed:"⏰",stopped:"✖",none:"—"};
 function raDraw(){const p=RA.panel;if(!p||!document.body.contains(p.ov))return;const xs=Object.values(RA.list);
-  p.box.replaceChildren(...xs.map(x=>h("div",{class:"prow"},h("span",{style:"font-size:20px"},RA_ICON[x.st]||""),h("span",{class:"nm"},x.name),h("span",{class:"pill"},"#"+x.num),h("span",{class:"small muted"},{ringing:L("ringing","يرن"),joined:L("joined","انضم"),snoozed:L("snoozed","مؤجل"),stopped:L("stopped","أوقف"),none:L("no answer","لا رد")}[x.st]),
+  p.box.replaceChildren(...xs.map(x=>h("div",{class:"prow"},avEl(DEVMAP[x.num],x.name,30),h("span",{style:"font-size:20px"},RA_ICON[x.st]||""),h("span",{class:"nm"},x.name),h("span",{class:"pill"},"#"+x.num),h("span",{class:"small muted"},{ringing:L("ringing","يرن"),joined:L("joined","انضم"),snoozed:L("snoozed","مؤجل"),stopped:L("stopped","أوقف"),none:L("no answer","لا رد")}[x.st]),
     x.st==="ringing"||x.st==="snoozed"?h("button",{class:"btn g sm",onclick:()=>{const r={...x.m,state:"cancelled"};ringWrite(RING_CH,r);x.st="stopped";raDraw()}},"⏹"):null)));
   const c={joined:0,ringing:0};xs.forEach(x=>{if(c[x.st]!==undefined)c[x.st]++});p.cnt.textContent="✅ "+c.joined+"  🔔 "+c.ringing+"  / "+xs.length}
 function raPanel(){if(RA.panel&&document.body.contains(RA.panel.ov))RA.panel.ov.remove();
   const box=h("div",{class:"col",style:"gap:6px;max-height:320px;overflow:auto"}),cnt=h("b",{});
   const ov=dlg([h("h2",{},"📣 "+L("Who answered","من أجاب")),cnt,box,
+    h("button",{class:"btn sm",style:"background:#9333ea;color:#fff",onclick:()=>{const rs=(RA.src&&RA.src.length?RA.src:Object.values(RA.list).map(x=>({name:x.name,num:x.num,c:null})));alertDialog(rs)}},"📷 "+L("One-tap list: WhatsApp / Instagram / Snapchat / SMS","قائمة بلمسة: واتساب / إنستغرام / سناب / SMS")),
     h("div",{class:"row",style:"flex-wrap:wrap"},h("button",{class:"btn",onclick:()=>{Object.values(RA.list).forEach(x=>{if(x.st==="none"||x.st==="stopped"){const id=rid();const m={...x.m,id,state:"ringing",ts:undefined};delete RA.list[x.id];x.id=id;x.m=m;x.st="ringing";RA.list[id]=x;ringWrite(RING_CH,m)}});raDraw()}},"🔁 "+L("Ring again unanswered","أعد الرنين لمن لم يجب")),
       h("button",{class:"btn r",onclick:()=>{Object.values(RA.list).forEach(x=>{if(x.st==="ringing"||x.st==="snoozed"){ringWrite(RING_CH,{...x.m,state:"cancelled"});x.st="stopped"}});raDraw()}},"⏹ "+L("Stop all","إيقاف الكل")),
       h("button",{class:"btn g",onclick:()=>ov.remove()},L("Close","إغلاق")))],440);
@@ -2603,7 +2613,7 @@ async function devReg(){
     let st=d&&d.st;if(!st){st="ok";if(MASTER_ED){const c=await msCfg();if(c&&c.devApprove)st="pending"}}
     const s=msSess();if(s&&s.r==="master")st="ok";
     let loc=null;if(ls("zt-devloc")==="1"){loc=await devGeo();if(loc)DEVC.loc=loc;else loc=DEVC.loc}
-    const o={k:"dev",num:me.num,name:String(name).slice(0,40),nick:(ls("zt-devnick")||"").slice(0,30),phone:(ls("zt-myphone")||"").replace(/\D/g,"").slice(0,16),acct:(s&&s.u)||"",st,vis:ls("zt-devvis")!=="0",loc:loc||null,seen:Date.now(),first:(d&&d.first)||Date.now(),ua:devModel()};
+    const o={k:"dev",num:me.num,name:String(name).slice(0,40),nick:(ls("zt-devnick")||"").slice(0,30),phone:(ls("zt-myphone")||"").replace(/\D/g,"").slice(0,16),acct:(s&&s.u)||"",st,vis:ls("zt-devvis")!=="0",av:myAv(),loc:loc||null,seen:Date.now(),first:(d&&d.first)||Date.now(),ua:devModel()};
     await acSet(key,o);DEVC.st=st;
     if(st==="blocked")devBlockedUI();
   }catch(e){}}
@@ -2630,7 +2640,7 @@ async function devPanel(opts){
   const nk=h("input",{class:"inp",placeholder:L("Device name, e.g. Ali's tablet","اسم الجهاز، مثلاً تابلت علي"),value:ls("zt-devnick")||"",style:"padding:6px;flex:1"});
   const settings=h("div",{class:"col",style:"gap:6px;display:none"},
     h("div",{class:"small muted"},L("This device: ","هذا الجهاز: ")+(ls("zt-name")||me.name||"?")+" · #"+me.num+" · "+devModel()),
-    h("div",{class:"row",style:"flex-wrap:nowrap"},nk),h("div",{class:"row",style:"flex-wrap:nowrap"},ph,h("button",{class:"btn sm",onclick:()=>{ls("zt-myphone",ph.value.replace(/\D/g,""));ls("zt-devnick",nk.value.trim());devReg();toast("✔")}},L("Save","حفظ"))),
+    h("div",{class:"row",style:"flex-wrap:nowrap"},avEl(myAv(),ls("zt-name"),40),h("button",{class:"btn sm",onclick:avEditor},"🖼 "+L("My picture / animation","صورتي / حركة")),nk),h("div",{class:"row",style:"flex-wrap:nowrap"},ph,h("button",{class:"btn sm",onclick:()=>{ls("zt-myphone",ph.value.replace(/\D/g,""));ls("zt-devnick",nk.value.trim());devReg();toast("✔")}},L("Save","حفظ"))),
     tog(L("👁 Show this device to others","👁 إظهار هذا الجهاز للآخرين"),"zt-devvis",true),
     h("div",{class:"row",style:"justify-content:space-between;gap:6px"},h("span",{class:"small"},L("🟢 Stay online (keep screen awake)","🟢 ابقَ متصلاً (إبقاء الشاشة مضاءة)")),h("button",{class:"btn sm "+(SWL.on?"ok":"g"),onclick:async e=>{await wlToggle();e.target.className="btn sm "+(SWL.on?"ok":"g");e.target.textContent=!("wakeLock" in navigator)?L("Not supported here","غير مدعوم هنا"):SWL.on?"✔ ON":"OFF"}},!("wakeLock" in navigator)?L("Not supported here","غير مدعوم هنا"):SWL.on?"✔ ON":"OFF")),
     tog(L("📍 Share my location with the teacher only","📍 مشاركة موقعي مع المعلم فقط"),"zt-devloc",false));
@@ -2645,12 +2655,12 @@ async function devPanel(opts){
   bar.addEventListener("pointerup",()=>{if(dr){dr=null;bar.style.cursor="grab";ls("zt-devpos",JSON.stringify(pos))}});
   document.body.append(w);
   async function draw(){let ds=[];try{ds=await devAll()}catch(e){}
-    const f=q.value.trim().toLowerCase();ds=ds.filter(d=>d.num!==me.num&&(isM||(d.st==="ok"&&d.vis!==false))&&(!f||(d.name||"").toLowerCase().includes(f)||(d.nick||"").toLowerCase().includes(f)||String(d.num).includes(f)||(d.acct||"").includes(f)));
+    ds.forEach(d=>{DEVMAP[d.num]=d.av||null});const f=q.value.trim().toLowerCase();ds=ds.filter(d=>d.num!==me.num&&(isM||(d.st==="ok"&&d.vis!==false))&&(!f||(d.name||"").toLowerCase().includes(f)||(d.nick||"").toLowerCase().includes(f)||String(d.num).includes(f)||(d.acct||"").includes(f)));
     ds.sort((a,b)=>(devOn(b)-devOn(a))||(a.name||"").localeCompare(b.name||""));
     cnt.textContent=ds.length+" "+L("devices","جهاز")+" · "+ds.filter(devOn).length+" "+L("online","متصل");
     const upd=async(d,o)=>{Object.assign(d,o);await acSet("tk_dev_"+d.num,d);draw()};
     box.replaceChildren(...(ds.length?ds.map(d=>h("div",{class:"prow",style:"flex-wrap:wrap;row-gap:3px;align-items:flex-start"},
-      h("i",{style:"flex:none;margin-top:5px;width:10px;height:10px;border-radius:50%;background:"+(devOn(d)?"#22c55e":"#6b7280")}),
+      h("span",{style:"flex:none;border-radius:50%;padding:2px;background:"+(devOn(d)?"#22c55e":"#6b7280")},avEl(d.av,d.name,34)),
       h("div",{style:"flex:1;min-width:140px"},h("div",{class:"nm"},(d.st==="pending"?"⏳ ":d.st==="blocked"?"🔒 ":d.vis===false?"🙈 ":"")+d.name+(d.acct?" (@"+d.acct+")":"")+" "),
         h("div",{class:"small muted"},"#"+d.num+(d.nick?" · "+d.nick:"")+" · "+(d.ua||"")+" · "+devAgo(d)),
         isM&&d.phone?h("div",{class:"small"},"☎ +"+d.phone):null,
@@ -2726,6 +2736,31 @@ setTimeout(cpBanner,1200);
 setTimeout(()=>{try{iceLoad()}catch(e){}},600);
 
 setTimeout(()=>{if(Q.get("test")==="1")cpTest()},1800);
+/* ===== v90 avatars (photo or animated emoji) ===== */
+const AVE=["🦁","🐼","🦊","🐸","🐧","🦄","🚀","⭐","⚽","🎨","📚","🌈","🐯","🐵","🦉","🐢"],AVC=["#ef4444","#f97316","#eab308","#22c55e","#06b6d4","#3b82f6","#8b5cf6","#ec4899"],AVA=["bounce","spin","pulse","wiggle","none"];
+(function(){const s=document.createElement("style");s.textContent="@keyframes avb{50%{transform:translateY(-18%)}}@keyframes avs{to{transform:rotate(360deg)}}@keyframes avp{50%{transform:scale(1.18)}}@keyframes avw{25%{transform:rotate(-14deg)}75%{transform:rotate(14deg)}}.av{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;flex:none;overflow:hidden;color:#fff;font-weight:800}.av>i{font-style:normal;display:inline-block}.av-bounce>i{animation:avb .9s infinite}.av-spin>i{animation:avs 3s linear infinite}.av-pulse>i{animation:avp 1.1s infinite}.av-wiggle>i{animation:avw 1s infinite}";document.head.append(s)})();
+const DEVMAP={};
+const myAv=()=>{try{return JSON.parse(ls("zt-av")||"null")}catch(e){return null}};
+function avEl(av,name,sz){sz=sz||34;const base="width:"+sz+"px;height:"+sz+"px;font-size:"+Math.round(sz*.55)+"px;";
+  if(av&&av.img)return h("img",{src:av.img,class:"av",style:base+"object-fit:cover"});
+  if(av&&av.e)return h("span",{class:"av av-"+(av.a||"none"),style:base+"background:"+(av.c||"#3b82f6")},h("i",{},av.e));
+  const n=String(name||"?"),c=AVC[[...n].reduce((a,x)=>a+x.charCodeAt(0),0)%AVC.length];return h("span",{class:"av",style:base+"background:"+c},n.trim().charAt(0).toUpperCase()||"?")}
+function avResize(file){return new Promise((res,rej)=>{const r=new FileReader();r.onerror=rej;r.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{const c=document.createElement("canvas");c.width=c.height=96;const x=c.getContext("2d"),m=Math.min(im.width,im.height);x.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,96,96);let q=.75,u=c.toDataURL("image/jpeg",q);while(u.length>16000&&q>.3){q-=.15;u=c.toDataURL("image/jpeg",q)}res(u)};im.src=r.result};r.readAsDataURL(file)})}
+function avEditor(){
+  let av=myAv()||{e:AVE[0],c:AVC[5],a:"bounce"};const prev=h("div",{style:"display:flex;justify-content:center;padding:6px"});
+  const draw=()=>{prev.replaceChildren(avEl(av,ls("zt-name"),84))};draw();
+  const emo=h("div",{class:"row",style:"flex-wrap:wrap;gap:4px"},AVE.map(e=>h("button",{class:"btn g sm",style:"font-size:20px;padding:4px 8px",onclick:()=>{av={e,c:av.c||AVC[5],a:av.a||"bounce"};draw()}},e)));
+  const col=h("div",{class:"row",style:"gap:6px"},AVC.map(c=>h("button",{style:"width:28px;height:28px;border-radius:50%;border:2px solid #fff;background:"+c,onclick:()=>{av={e:av.e||AVE[0],c,a:av.a||"bounce"};draw()}})));
+  const an=h("select",{class:"inp",onchange:e=>{av={e:av.e||AVE[0],c:av.c||AVC[5],a:e.target.value};draw()}},AVA.map(a=>h("option",{value:a,selected:a===(av.a||"bounce")},{bounce:L("Bounce","قفز"),spin:L("Spin","دوران"),pulse:L("Pulse","نبض"),wiggle:L("Wiggle","اهتزاز"),none:L("No animation","بدون حركة")}[a])));
+  const up=h("input",{type:"file",accept:"image/*",style:"display:none",onchange:async e=>{const f=e.target.files[0];if(!f)return;try{av={img:await avResize(f)};draw()}catch(x){toast("⚠️ "+L("Could not read that picture","تعذر قراءة الصورة"))}}});
+  const ov=dlg([h("h2",{},"🖼 "+L("My picture","صورتي")),prev,
+    h("div",{class:"small muted"},L("Animated picture (pick one):","صورة متحركة (اختر واحدة):")),emo,col,an,
+    h("div",{class:"row",style:"flex-wrap:wrap"},h("button",{class:"btn",onclick:()=>up.click()},"📷 "+L("Upload a photo","ارفع صورة")),up,h("button",{class:"btn g",onclick:()=>{av=null;ls("zt-av","");draw();prev.replaceChildren(avEl(null,ls("zt-name"),84))}},L("Remove","إزالة"))),
+    h("div",{class:"small muted"},L("Your picture is shown only if “Show this device to others” is ON.","تظهر صورتك فقط إذا كان «إظهار هذا الجهاز للآخرين» مفعلاً.")),
+    h("div",{class:"row"},h("button",{class:"btn ok",onclick:()=>{if(av)ls("zt-av",JSON.stringify(av));ov.remove();devReg();toast("✔")}},L("Save","حفظ")),h("button",{class:"btn g",onclick:()=>ov.remove()},L("Cancel","إلغاء")))],400)}
+async function devMapLoad(){try{(await devAll()).forEach(d=>{if(d.k==="dev")DEVMAP[d.num]=d.av||null})}catch(e){}}
+setTimeout(devMapLoad,3000);setInterval(()=>{if(!document.hidden)devMapLoad()},60000);
+
 </script>
 </body>
 </html>
