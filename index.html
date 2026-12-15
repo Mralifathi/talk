@@ -2103,7 +2103,7 @@ SC.arab={n:["Burj Al Arab sunset","برج العرب عند الغروب"],ac:"#
 const SCK=Object.keys(SC);
 
 /* ===== v83 update button + new-version notice ===== */
-const APPV="99";
+const APPV="100";
 async function updateNow(){
   toast("🔄 "+L("Getting the latest version…","جارٍ جلب أحدث نسخة…"),5000);
   try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update().catch(()=>{})))}catch(e){}
@@ -2532,7 +2532,7 @@ async function raStart(picked){
   const msg=h("input",{class:"inp",value:L("Class is live now! Please join.","الحصة بدأت الآن! يرجى الانضمام."),maxlength:80});
   const snd=h("select",{class:"inp"},TONES.filter(x=>x!=="none"&&x!=="custom").map(x=>h("option",{value:x,selected:x==="classic"},t("tones")[x])));
   const pal=h("select",{class:"inp"},[["rainbow",L("Rainbow","ألوان قوس قزح")],["fire",L("Fire (red-orange)","نار")],["ocean",L("Ocean (blue-green)","محيط")],["siren",L("Siren (red-blue)","صفارة")]].map(([v,l])=>h("option",{value:v},l)));
-  const at=h("input",{class:"inp",type:"time"});const alsoD=h("input",{type:"checkbox",checked:dcHook()}),alsoN=h("input",{type:"checkbox",checked:true}),chN=h("span",{},""),alsoP=h("input",{type:"checkbox",checked:true}),alsoT=h("input",{type:"checkbox",checked:true}),devCb=h("input",{type:"checkbox"});const chP=h("span",{},""),chT=h("span",{},""),chD=h("span",{},"");let DEVL=[];const useMs=h("input",{type:"checkbox",checked:ms.length>0});
+  const at=h("input",{class:"inp",type:"time"});const alsoB=h("input",{type:"checkbox",checked:pbOk()}),alsoD=h("input",{type:"checkbox",checked:dcHook()}),alsoN=h("input",{type:"checkbox",checked:true}),chN=h("span",{},""),alsoP=h("input",{type:"checkbox",checked:true}),alsoT=h("input",{type:"checkbox",checked:true}),devCb=h("input",{type:"checkbox"});const chP=h("span",{},""),chT=h("span",{},""),chD=h("span",{},"");let DEVL=[];const useMs=h("input",{type:"checkbox",checked:ms.length>0});
   const ov=dlg([h("h2",{},"📣 "+L("Ring class","رنين الصف")),
     h("div",{class:"small muted"},(picked&&picked.length?L("Ringing the people you selected: ","سيرن للمحددين: "):L("Ringing everyone in your list: ","سيرن للجميع في قائمتك: "))+rows.length),
     msg,h("div",{class:"small muted"},L("Sound","الصوت")),snd,h("div",{class:"small muted"},L("Flash colours","ألوان الوميض")),pal,
@@ -2542,6 +2542,7 @@ async function raStart(picked){
     h("div",{class:"small"},"✅ "+L("Inside Talk (flash + sound) — always","داخل Talk (وميض + صوت) — دائماً")),
     h("label",{class:"row"},devCb," 📱 "+L("Also all online devices ","وكل الأجهزة المتصلة "),chD),
     h("label",{class:"row"},alsoP," 🔔 "+L("Phone alerts (browser) ","تنبيهات الهاتف (المتصفح) "),chP),
+    h("label",{class:"row"},alsoB," 📨 Pushbullet ",h("button",{class:"btn g sm",type:"button",onclick:e=>{e.preventDefault();pbSetup()}},"⚙️")),
     h("label",{class:"row"},alsoD," 💬 Discord ",h("button",{class:"btn g sm",type:"button",onclick:e=>{e.preventDefault();dcSetup()}},"⚙️")),
     h("label",{class:"row"},alsoN," 🔔 "+L("ntfy app ","تطبيق ntfy "),chN),
     h("label",{class:"row"},alsoT," ✈️ "+L("Telegram bot ","بوت تيليجرام "),chT),
@@ -2550,7 +2551,7 @@ async function raStart(picked){
       const all=rows.slice();if(useMs.checked)ms.forEach(m=>{[...new Set([m.num,...(m.nums||[])].filter(Boolean))].forEach(nn=>{if(nn!==me.num&&!all.some(r=>r.num===nn))all.push({name:m.name||m.u,num:nn,key:nn})})});
       if(!all.length){toast(L("No one with a number yet. Add numbers in the 📒 list.","لا أحد لديه رقم بعد. أضف أرقاماً في القائمة 📒."),5000);return}
       if(devCb.checked)DEVL.forEach(d=>{if(!all.some(r=>r.num===d.num))all.push({name:d.name,num:d.num,key:d.num})});
-      const o={text:msg.value.trim()||L("Class is live now!","الحصة بدأت!"),snd:snd.value,pal:pal.value,alsoP:alsoP.checked,alsoT:alsoT.checked,alsoN:alsoN.checked,alsoD:alsoD.checked,src:rows};ov.remove();
+      const o={text:msg.value.trim()||L("Class is live now!","الحصة بدأت!"),snd:snd.value,pal:pal.value,alsoP:alsoP.checked,alsoT:alsoT.checked,alsoN:alsoN.checked,alsoD:alsoD.checked,alsoB:alsoB.checked,src:rows};ov.remove();
       if(at.value){const [hh,mm]=at.value.split(":").map(Number);const d=new Date();d.setHours(hh,mm,0,0);const wait=d-Date.now();if(wait>0){clearTimeout(RA.timer);RA.timer=setTimeout(()=>raSend(all,o),wait);toast("⏰ "+L("Will ring at ","سيرن عند ")+at.value,6000);return}}
       raSend(all,o)}},"📣 "+L("Ring now","ارن الآن")),
     h("button",{class:"btn g",onclick:()=>ov.remove()},L("Cancel","إلغاء"))],440);
@@ -2565,7 +2566,8 @@ async function raSend(list,o){
   const ttl=300000;RA.list={};
   list.forEach(c=>{const id=rid();const m={k:"ring",id,caller:me.num,callerName:me.name,callee:c.num,room:ROOM,state:"ringing",alert:1,txt:o.text,snd:o.snd,pal:o.pal,ttl};RA.list[id]={id,name:c.name,num:c.num,st:"ringing",m};ringWrite(RING_CH,m)});
   setTimeout(()=>{Object.values(RA.list).forEach(x=>{if(x.st==="ringing"){x.st="none"}});raDraw()},ttl);
-  RA.src=o.src||[];if(o.alsoD){dcPost(o).then(r=>toast(r?"💬 Discord: "+L("sent","أُرسل"):"⚠️ Discord: "+L("not sent — check the link in ⚙️","لم يُرسل — افحص الرابط في ⚙️"),5000))}
+  RA.src=o.src||[];if(o.alsoB){pbPost(o).then(r=>toast(r===true?"📨 Pushbullet: "+L("sent","أُرسل"):"⚠️ Pushbullet: "+(r||L("not sent","لم يُرسل")),6000))}
+  if(o.alsoD){dcPost(o).then(r=>toast(r?"💬 Discord: "+L("sent","أُرسل"):"⚠️ Discord: "+L("not sent — check the link in ⚙️","لم يُرسل — افحص الرابط في ⚙️"),5000))}
   if(o.alsoN){ntfyRing(list,o).then(n=>toast("🔔 ntfy: "+n+" "+L("sent","أُرسلت"),4000))}
   if(o.alsoP||o.alsoT){try{const link=alertLink();if(o.alsoP)pushAlert(list,link);if(o.alsoT)tgAlert(list,link)}catch(e){}}
   raPanel()}
@@ -2651,7 +2653,7 @@ async function devPanel(opts){
   const ph=h("input",{class:"inp",type:"tel",placeholder:L("My phone (optional)","هاتفي (اختياري)"),value:ls("zt-myphone")||"",style:"padding:6px;flex:1"});
   const nk=h("input",{class:"inp",placeholder:L("Device name, e.g. Ali's tablet","اسم الجهاز، مثلاً تابلت علي"),value:ls("zt-devnick")||"",style:"padding:6px;flex:1"});
   const settings=h("div",{class:"col",style:"gap:6px;display:none;max-height:50vh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-inline-end:2px"},
-    h("div",{class:"row",style:"gap:6px;flex-wrap:wrap"},h("button",{class:"btn sm",style:"background:#db2777;color:#fff",onclick:lookDialog},"🎨 "+L("My look","شكلي")),h("button",{class:"btn sm ok",onclick:introEditor},"🪪 "+L("My intro","تعريفي")),h("button",{class:"btn sm g",onclick:dcSetup},"💬 Discord")),
+    h("div",{class:"row",style:"gap:6px;flex-wrap:wrap"},h("button",{class:"btn sm",style:"background:#db2777;color:#fff",onclick:lookDialog},"🎨 "+L("My look","شكلي")),h("button",{class:"btn sm ok",onclick:introEditor},"🪪 "+L("My intro","تعريفي")),h("button",{class:"btn sm g",onclick:dcSetup},"💬 Discord"),h("button",{class:"btn sm g",onclick:pbSetup},"📨 Pushbullet")),
     h("div",{class:"small muted"},L("This device: ","هذا الجهاز: ")+(ls("zt-name")||me.name||"?")+" · #"+me.num+" · "+devModel()),
     h("div",{class:"row",style:"flex-wrap:nowrap"},avEl(myAv(),ls("zt-name"),40),h("button",{class:"btn sm",onclick:avEditor},"🖼 "+L("My picture / animation","صورتي / حركة")),nk),h("div",{class:"row",style:"flex-wrap:nowrap"},ph,h("button",{class:"btn sm",onclick:()=>{ls("zt-myphone",ph.value.replace(/\D/g,""));ls("zt-devnick",nk.value.trim());devReg();toast("✔")}},L("Save","حفظ"))),
     ntfySection(),
@@ -2974,7 +2976,7 @@ function dcSetup(){
       h("button",{class:"btn sm",onclick:async e=>{const v=i.value.trim();ls("zt-discord",v);e.target.textContent="…";const ok=await dcPost({text:L("Test message from Talk","رسالة تجريبية من Talk")});e.target.textContent="🔔 "+L("Send test","إرسال تجربة");toast(ok?"✔ "+L("Sent. Look in Discord.","أُرسل. انظر في ديسكورد."):"⚠️ "+L("Not sent. Check the link.","لم يُرسل. افحص الرابط."),5000)}},"🔔 "+L("Send test","إرسال تجربة")),
       h("button",{class:"btn g",onclick:()=>{ls("zt-discord","");ov.remove()}},L("Remove","حذف")),h("button",{class:"btn g",onclick:()=>ov.remove()},L("Close","إغلاق")))],420)}
 function lookDialog(){const ov=dlg([h("h2",{},"🎨 "+L("My look","شكلي")),frameSection(),lookSection(),introSection(),
-  h("div",{class:"row",style:"gap:6px"},h("button",{class:"btn sm",onclick:dcSetup},"💬 Discord "+L("link","رابط"))),h("button",{class:"btn g",onclick:()=>ov.remove()},L("Close","إغلاق"))],400)}
+  h("div",{class:"row",style:"gap:6px"},h("button",{class:"btn sm",onclick:dcSetup},"💬 Discord "+L("link","رابط")),h("button",{class:"btn sm",onclick:pbSetup},"📨 Pushbullet")),h("button",{class:"btn g",onclick:()=>ov.remove()},L("Close","إغلاق"))],400)}
 function lkFab(){if($("#lkfab"))return;document.body.append(h("button",{id:"lkfab",title:L("My look: icons, caller cards, my intro","شكلي: الرموز وبطاقات المتصل وتعريفي"),style:"position:fixed;left:8px;top:588px;width:40px;height:40px;border-radius:50%;border:0;background:#db2777;color:#fff;font-size:20px;z-index:45;box-shadow:0 2px 10px #0006;cursor:pointer",onclick:lookDialog},"🎨"))}
 setInterval(()=>{lkFab();const e=$("#lkfab");if(e){dockify(e,"lkfab");e.style.display=dockShown()?"":"none"}},1200);
 /* ===== v99 device frames / layouts ===== */
@@ -3009,6 +3011,30 @@ function frameSection(){
       h("div",{class:"row",style:"gap:6px;flex-wrap:wrap"},Object.keys(FRM).map(k=>h("button",{class:"btn sm "+(cur===k?"ok":"g"),onclick:()=>{ls("zt-frame",k);frameApply();draw()}},(cur===k?"✔ ":"")+L(FRM[k].n[0],FRM[k].n[1])))),
       h("div",{class:"row",style:"gap:6px;align-items:center"},h("span",{class:"small muted"},L("Frame colour:","لون الإطار:")),...FRC.map(c=>h("button",{style:"width:28px;height:28px;border-radius:50%;border:3px solid "+(c===cc?"#fff":"#fff4")+";background:"+c,onclick:()=>{ls("zt-framec",c);frameApply();draw()}}))))};
   draw();return box}
+/* ===== v100 Pushbullet channel alerts (token stays on this device only) ===== */
+const pbTok=()=>(ls("zt-pbt")||"").trim(),pbTag=()=>(ls("zt-pbc")||"").trim().toLowerCase();
+const pbOk=()=>!!(pbTok()&&pbTag());
+async function pbPost(o){
+  if(!pbOk())return L("not set up (⚙️)","غير مفعّل (⚙️)");
+  const link=location.origin+location.pathname+(typeof ROOM!=="undefined"&&ROOM?"?room="+ROOM:"");
+  try{const r=await fetch("https://api.pushbullet.com/v2/pushes",{method:"POST",headers:{"Content-Type":"application/json","Access-Token":pbTok()},body:JSON.stringify({type:"link",channel_tag:pbTag(),title:"📣 Talk",body:o.text||"Class is live now!",url:link})});
+    if(r.ok)return true;if(r.status===401)return L("wrong token","الرمز خاطئ");if(r.status===429)return L("monthly limit (500) reached","بلغت الحد الشهري (500)");if(r.status===403||r.status===404)return L("channel not found / not yours","القناة غير موجودة أو ليست لك");return "HTTP "+r.status}catch(e){return L("no connection","لا اتصال")}}
+function pbSetup(){
+  const t=h("input",{class:"inp",type:"password",placeholder:L("Access Token (stays on this device)","Access Token (يبقى على هذا الجهاز)"),value:ls("zt-pbt")||"",autocomplete:"off",style:"font-size:13px"});
+  const c=h("input",{class:"inp",placeholder:L("Channel tag, e.g. zayed-class","وسم القناة مثل zayed-class"),value:ls("zt-pbc")||"",autocomplete:"off",style:"font-size:13px"});
+  const ov=dlg([h("h2",{},"📨 Pushbullet"),
+    h("ol",{class:"small",style:"margin:0;padding-inline-start:18px;line-height:1.7"},
+      h("li",{},L("Make a free account at pushbullet.com and install the Pushbullet app on your phone.","أنشئ حساباً مجانياً في pushbullet.com وثبّت تطبيق Pushbullet.")),
+      h("li",{},L("pushbullet.com → Channels → Create a channel. Choose a tag (e.g. zayed-class).","pushbullet.com ← Channels ← أنشئ قناة. اختر وسماً (مثل zayed-class).")),
+      h("li",{},L("Settings → Account → Create Access Token. Copy it.","الإعدادات ← الحساب ← Create Access Token. انسخه.")),
+      h("li",{},L("Paste the token and the tag below, press Save, then Send test.","الصق الرمز والوسم أدناه ثم احفظ وجرّب.")),
+      h("li",{},L("Students: install Pushbullet, open pushbullet.com/channel?tag=YOUR-TAG and press Subscribe.","الطلاب: ثبّتوا Pushbullet وافتحوا pushbullet.com/channel?tag=الوسم واضغطوا Subscribe."))),
+    t,c,
+    h("div",{class:"small",style:"color:#fbbf24"},L("The token controls your whole Pushbullet account. Never paste it in chat or on a shared device. Use only on your own phone/PC. Free accounts: 500 pushes per month.","الرمز يتحكم بحسابك كاملاً. لا ترسله في دردشة ولا تستخدمه على جهاز مشترك. الحساب المجاني: 500 إشعار شهرياً.")),
+    h("div",{class:"row",style:"flex-wrap:wrap"},
+      h("button",{class:"btn ok",onclick:()=>{ls("zt-pbt",t.value.trim());ls("zt-pbc",c.value.trim().toLowerCase());ov.remove();toast("✔")}},L("Save","حفظ")),
+      h("button",{class:"btn sm",onclick:async e=>{ls("zt-pbt",t.value.trim());ls("zt-pbc",c.value.trim().toLowerCase());e.target.textContent="…";const r=await pbPost({text:L("Test message from Talk","رسالة تجريبية من Talk")});e.target.textContent="🔔 "+L("Send test","إرسال تجربة");toast(r===true?"✔ "+L("Sent. Check the Pushbullet app.","أُرسل. افحص تطبيق Pushbullet."):"⚠️ "+r,6000)}},"🔔 "+L("Send test","إرسال تجربة")),
+      h("button",{class:"btn g",onclick:()=>{ls("zt-pbt","");ls("zt-pbc","");ov.remove()}},L("Remove","حذف")),h("button",{class:"btn g",onclick:()=>ov.remove()},L("Close","إغلاق")))],440)}
 </script>
 </body>
 </html>
