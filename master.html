@@ -2096,7 +2096,7 @@ SC.arab={n:["Burj Al Arab sunset","برج العرب عند الغروب"],ac:"#
 const SCK=Object.keys(SC);
 
 /* ===== v83 update button + new-version notice ===== */
-const APPV="93";
+const APPV="94";
 async function updateNow(){
   toast("🔄 "+L("Getting the latest version…","جارٍ جلب أحدث نسخة…"),5000);
   try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update().catch(()=>{})))}catch(e){}
@@ -2525,7 +2525,7 @@ async function raStart(picked){
   const msg=h("input",{class:"inp",value:L("Class is live now! Please join.","الحصة بدأت الآن! يرجى الانضمام."),maxlength:80});
   const snd=h("select",{class:"inp"},TONES.filter(x=>x!=="none"&&x!=="custom").map(x=>h("option",{value:x,selected:x==="classic"},t("tones")[x])));
   const pal=h("select",{class:"inp"},[["rainbow",L("Rainbow","ألوان قوس قزح")],["fire",L("Fire (red-orange)","نار")],["ocean",L("Ocean (blue-green)","محيط")],["siren",L("Siren (red-blue)","صفارة")]].map(([v,l])=>h("option",{value:v},l)));
-  const at=h("input",{class:"inp",type:"time"});const alsoP=h("input",{type:"checkbox",checked:true}),alsoT=h("input",{type:"checkbox",checked:true}),devCb=h("input",{type:"checkbox"});const chP=h("span",{},""),chT=h("span",{},""),chD=h("span",{},"");let DEVL=[];const useMs=h("input",{type:"checkbox",checked:ms.length>0});
+  const at=h("input",{class:"inp",type:"time"});const alsoN=h("input",{type:"checkbox",checked:true}),chN=h("span",{},""),alsoP=h("input",{type:"checkbox",checked:true}),alsoT=h("input",{type:"checkbox",checked:true}),devCb=h("input",{type:"checkbox"});const chP=h("span",{},""),chT=h("span",{},""),chD=h("span",{},"");let DEVL=[];const useMs=h("input",{type:"checkbox",checked:ms.length>0});
   const ov=dlg([h("h2",{},"📣 "+L("Ring class","رنين الصف")),
     h("div",{class:"small muted"},(picked&&picked.length?L("Ringing the people you selected: ","سيرن للمحددين: "):L("Ringing everyone in your list: ","سيرن للجميع في قائمتك: "))+rows.length),
     msg,h("div",{class:"small muted"},L("Sound","الصوت")),snd,h("div",{class:"small muted"},L("Flash colours","ألوان الوميض")),pal,
@@ -2535,16 +2535,18 @@ async function raStart(picked){
     h("div",{class:"small"},"✅ "+L("Inside Talk (flash + sound) — always","داخل Talk (وميض + صوت) — دائماً")),
     h("label",{class:"row"},devCb," 📱 "+L("Also all online devices ","وكل الأجهزة المتصلة "),chD),
     h("label",{class:"row"},alsoP," 🔔 "+L("Phone alerts (browser) ","تنبيهات الهاتف (المتصفح) "),chP),
+    h("label",{class:"row"},alsoN," 🔔 "+L("ntfy app ","تطبيق ntfy "),chN),
     h("label",{class:"row"},alsoT," ✈️ "+L("Telegram bot ","بوت تيليجرام "),chT),
     h("div",{class:"small muted"},L("WhatsApp, Instagram, Snapchat and SMS cannot be sent by Talk. Use the one-tap list after ringing.","واتساب وإنستغرام وسناب وSMS لا يستطيع Talk إرسالها تلقائياً. استخدم قائمة اللمسة الواحدة بعد الرنين.")),
     h("button",{class:"btn ok",onclick:async()=>{
       const all=rows.slice();if(useMs.checked)ms.forEach(m=>{[...new Set([m.num,...(m.nums||[])].filter(Boolean))].forEach(nn=>{if(nn!==me.num&&!all.some(r=>r.num===nn))all.push({name:m.name||m.u,num:nn,key:nn})})});
       if(!all.length){toast(L("No one with a number yet. Add numbers in the 📒 list.","لا أحد لديه رقم بعد. أضف أرقاماً في القائمة 📒."),5000);return}
       if(devCb.checked)DEVL.forEach(d=>{if(!all.some(r=>r.num===d.num))all.push({name:d.name,num:d.num,key:d.num})});
-      const o={text:msg.value.trim()||L("Class is live now!","الحصة بدأت!"),snd:snd.value,pal:pal.value,alsoP:alsoP.checked,alsoT:alsoT.checked,src:rows};ov.remove();
+      const o={text:msg.value.trim()||L("Class is live now!","الحصة بدأت!"),snd:snd.value,pal:pal.value,alsoP:alsoP.checked,alsoT:alsoT.checked,alsoN:alsoN.checked,src:rows};ov.remove();
       if(at.value){const [hh,mm]=at.value.split(":").map(Number);const d=new Date();d.setHours(hh,mm,0,0);const wait=d-Date.now();if(wait>0){clearTimeout(RA.timer);RA.timer=setTimeout(()=>raSend(all,o),wait);toast("⏰ "+L("Will ring at ","سيرن عند ")+at.value,6000);return}}
       raSend(all,o)}},"📣 "+L("Ring now","ارن الآن")),
     h("button",{class:"btn g",onclick:()=>ov.remove()},L("Cancel","إلغاء"))],440);
+  (async()=>{try{const full=(await devAll()).filter(d=>d.k==="dev"&&d.ntfy);const nn=new Set(rows.map(r=>r.num));chN.textContent="("+full.filter(d=>nn.has(d.num)).length+" / "+nn.size+" "+L("have it","لديهم")+")"}catch(e){}})();
   (async()=>{try{const ds=(await devAll()).filter(d=>d.k==="dev"&&d.num!==me.num&&d.st==="ok"&&d.vis!==false&&devOn(d));DEVL=ds;chD.textContent="("+ds.length+")";
     const nums=[...new Set(rows.map(r=>r.num))].slice(0,80);let p=0,tg=0;await Promise.all(nums.map(async n=>{try{const a=await acGet("tk_push_"+n);if(a&&!a.off&&a.sub&&a.sub.endpoint)p++}catch(e){}try{const b=await acGet("tk_tg_"+n);if(b&&b.chat)tg++}catch(e){}}));
     chP.textContent="("+p+" / "+nums.length+" "+L("can receive","يستطيعون الاستقبال")+")";chT.textContent="("+tg+" / "+nums.length+" "+L("connected","مرتبطون")+")"}catch(e){}})()}
@@ -2555,7 +2557,8 @@ async function raSend(list,o){
   const ttl=300000;RA.list={};
   list.forEach(c=>{const id=rid();const m={k:"ring",id,caller:me.num,callerName:me.name,callee:c.num,room:ROOM,state:"ringing",alert:1,txt:o.text,snd:o.snd,pal:o.pal,ttl};RA.list[id]={id,name:c.name,num:c.num,st:"ringing",m};ringWrite(RING_CH,m)});
   setTimeout(()=>{Object.values(RA.list).forEach(x=>{if(x.st==="ringing"){x.st="none"}});raDraw()},ttl);
-  RA.src=o.src||[];if(o.alsoP||o.alsoT){try{const link=alertLink();if(o.alsoP)pushAlert(list,link);if(o.alsoT)tgAlert(list,link)}catch(e){}}
+  RA.src=o.src||[];if(o.alsoN){ntfyRing(list,o).then(n=>toast("🔔 ntfy: "+n+" "+L("sent","أُرسلت"),4000))}
+  if(o.alsoP||o.alsoT){try{const link=alertLink();if(o.alsoP)pushAlert(list,link);if(o.alsoT)tgAlert(list,link)}catch(e){}}
   raPanel()}
 function raReply(m){const x=RA.list[m.id];if(!x)return;x.st={accepted:"joined",declined:"stopped",snoozed:"snoozed"}[m.state]||x.st;if(x.st==="joined")toast("✅ "+x.name+" "+t("joined"));raDraw()}
 const RA_ICON={ringing:"🔔",joined:"✅",snoozed:"⏰",stopped:"✖",none:"—"};
@@ -2613,7 +2616,7 @@ async function devReg(){
     let st=d&&d.st;if(!st){st="ok";if(MASTER_ED){const c=await msCfg();if(c&&c.devApprove)st="pending"}}
     const s=msSess();if(s&&s.r==="master")st="ok";
     let loc=null;if(ls("zt-devloc")==="1"){loc=await devGeo();if(loc)DEVC.loc=loc;else loc=DEVC.loc}
-    const o={k:"dev",num:me.num,name:String(name).slice(0,40),nick:(ls("zt-devnick")||"").slice(0,30),phone:(ls("zt-myphone")||"").replace(/\D/g,"").slice(0,16),acct:(s&&s.u)||"",st,vis:ls("zt-devvis")!=="0",av:myAv(),loc:loc||null,seen:Date.now(),first:(d&&d.first)||Date.now(),ua:devModel()};
+    const o={k:"dev",num:me.num,name:String(name).slice(0,40),nick:(ls("zt-devnick")||"").slice(0,30),phone:(ls("zt-myphone")||"").replace(/\D/g,"").slice(0,16),acct:(s&&s.u)||"",st,vis:ls("zt-devvis")!=="0",av:myAv(),ntfy:(ls("zt-ntfy-on")==="1"?ls("zt-ntfy"):""),loc:loc||null,seen:Date.now(),first:(d&&d.first)||Date.now(),ua:devModel()};
     await acSet(key,o);DEVC.st=st;
     if(st==="blocked")devBlockedUI();
   }catch(e){}}
@@ -2641,6 +2644,7 @@ async function devPanel(opts){
   const settings=h("div",{class:"col",style:"gap:6px;display:none"},
     h("div",{class:"small muted"},L("This device: ","هذا الجهاز: ")+(ls("zt-name")||me.name||"?")+" · #"+me.num+" · "+devModel()),
     h("div",{class:"row",style:"flex-wrap:nowrap"},avEl(myAv(),ls("zt-name"),40),h("button",{class:"btn sm",onclick:avEditor},"🖼 "+L("My picture / animation","صورتي / حركة")),nk),h("div",{class:"row",style:"flex-wrap:nowrap"},ph,h("button",{class:"btn sm",onclick:()=>{ls("zt-myphone",ph.value.replace(/\D/g,""));ls("zt-devnick",nk.value.trim());devReg();toast("✔")}},L("Save","حفظ"))),
+    ntfySection(),
     tog(L("👁 Show this device to others","👁 إظهار هذا الجهاز للآخرين"),"zt-devvis",true),
     h("div",{class:"row",style:"justify-content:space-between;gap:6px"},h("span",{class:"small"},L("🟢 Stay online (keep screen awake)","🟢 ابقَ متصلاً (إبقاء الشاشة مضاءة)")),h("button",{class:"btn sm "+(SWL.on?"ok":"g"),onclick:async e=>{await wlToggle();e.target.className="btn sm "+(SWL.on?"ok":"g");e.target.textContent=!("wakeLock" in navigator)?L("Not supported here","غير مدعوم هنا"):SWL.on?"✔ ON":"OFF"}},!("wakeLock" in navigator)?L("Not supported here","غير مدعوم هنا"):SWL.on?"✔ ON":"OFF")),
     tog(L("📍 Share my location with the teacher only","📍 مشاركة موقعي مع المعلم فقط"),"zt-devloc",false));
@@ -2808,6 +2812,33 @@ async function sgOpen(){
       mapBox.replaceChildren(fr,...ds.map(d=>h("button",{class:"btn g sm",style:"justify-content:flex-start;gap:8px;text-align:start",onclick:()=>show(d)},avEl(d.av,d.name,26),d.name+" · "+d.loc.lat+", "+d.loc.lon+" · "+devAgo(d))));show(ds[0])}}}
 function sgFab(){if($("#sgfab"))return;document.body.append(h("button",{id:"sgfab",title:L("Signals: GPS, connection","الإشارات: GPS والاتصال"),style:"position:fixed;left:8px;top:542px;width:40px;height:40px;border-radius:50%;border:0;background:#0d9488;color:#fff;font-size:20px;z-index:45;box-shadow:0 2px 10px #0006;cursor:pointer",onclick:sgOpen},"📡"))}
 setInterval(()=>{sgFab();const e=$("#sgfab");if(e){dockify(e,"sgfab");e.style.display=dockShown()?"":"none"}},1200);
+
+/* ===== v94 ntfy alerts (free push app, works with Talk closed) ===== */
+const NTFY_HOST="https://ntfy.sh";
+function ntfyTopic(){let t=ls("zt-ntfy");if(!t){const a=new Uint8Array(12);(crypto.getRandomValues?crypto:{getRandomValues:x=>{for(let i=0;i<x.length;i++)x[i]=Math.random()*256}}).getRandomValues(a);t="talk-"+[...a].map(x=>x.toString(16).padStart(2,"0")).join("");ls("zt-ntfy",t)}return t}
+const ntfyOn=()=>ls("zt-ntfy-on")==="1";
+async function ntfyPost(topic,title,msg,click,prio){
+  try{const r=await fetch(NTFY_HOST+"/",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({topic,title,message:msg,priority:prio||5,tags:["bell"],click:click||undefined})});return r.ok}catch(e){return false}}
+function ntfySection(){
+  const box=h("div",{class:"col",style:"gap:6px"});
+  const draw=()=>{const on=ntfyOn();const b=h("button",{class:"btn sm "+(on?"ok":"g"),onclick:()=>{ls("zt-ntfy-on",on?"0":"1");if(!on)ntfyTopic();draw();devReg()}},on?"✔ ON":"OFF");
+    const kids=[h("div",{class:"row",style:"justify-content:space-between;gap:6px"},h("span",{class:"small"},"🔔 "+L("ntfy alerts (works when Talk is closed)","تنبيهات ntfy (تعمل والتطبيق مغلق)")),b)];
+    if(on){const tp=ntfyTopic();const cv=QR.canvas("https://ntfy.sh/"+tp,150);cv.style.cssText="background:#fff;border-radius:8px;padding:4px;align-self:center";
+      kids.push(h("ol",{class:"small",style:"margin:0;padding-inline-start:18px;line-height:1.7"},
+        h("li",{},L("Install the free app “ntfy” (Google Play / App Store) or use the web page.","ثبّت تطبيق «ntfy» المجاني (Google Play / App Store) أو استخدم صفحة الويب.")),
+        h("li",{},L("In ntfy press + and type this topic name, or scan the QR:","في ntfy اضغط + واكتب اسم الموضوع هذا، أو امسح الرمز:"))),
+        h("input",{class:"inp",readonly:true,value:tp,style:"padding:6px;font-size:12px",onfocus:e=>e.target.select()}),cv,
+        h("div",{class:"row",style:"flex-wrap:wrap"},
+          h("a",{class:"btn sm ok",style:"text-decoration:none",href:"ntfy://ntfy.sh/"+tp},"📲 "+L("Open in ntfy app","افتح في تطبيق ntfy")),
+          h("a",{class:"btn sm g",style:"text-decoration:none",target:"_blank",rel:"noopener",href:"https://ntfy.sh/"+tp},"🌐 "+L("Web page","صفحة الويب")),
+          h("button",{class:"btn sm",onclick:async e=>{e.target.textContent="…";const ok=await ntfyPost(tp,"Talk",L("Test alert: it works!","تنبيه تجريبي: يعمل!"),location.origin+location.pathname,4);e.target.textContent="🔔 "+L("Send test","إرسال تجربة");toast(ok?"✔ "+L("Sent. Check ntfy.","أُرسل. افحص ntfy."):"⚠️ "+L("Could not reach ntfy","تعذر الوصول إلى ntfy"),5000)}},"🔔 "+L("Send test","إرسال تجربة"))),
+        h("div",{class:"small muted"},L("Keep this topic name private. Anyone who knows it can send alerts to you.","أبقِ اسم الموضوع سرياً. من يعرفه يستطيع إرسال تنبيهات إليك.")))}
+    box.replaceChildren(...kids)};draw();return box}
+async function ntfyRing(list,o){
+  let map={};try{(await devAll()).forEach(d=>{if(d.k==="dev"&&d.ntfy)map[d.num]=d.ntfy})}catch(e){}
+  const click=location.origin+location.pathname+(typeof ROOM!=="undefined"&&ROOM?"?room="+ROOM:"");let n=0;
+  await Promise.all(list.map(async c=>{const tp=map[c.num];if(!tp)return;if(await ntfyPost(tp,"📣 "+(me.name||"Talk"),o.text,click,5))n++}));
+  return n}
 
 </script>
 </body>
