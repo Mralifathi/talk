@@ -2103,7 +2103,7 @@ SC.arab={n:["Burj Al Arab sunset","برج العرب عند الغروب"],ac:"#
 const SCK=Object.keys(SC);
 
 /* ===== v83 update button + new-version notice ===== */
-const APPV="98";
+const APPV="99";
 async function updateNow(){
   toast("🔄 "+L("Getting the latest version…","جارٍ جلب أحدث نسخة…"),5000);
   try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update().catch(()=>{})))}catch(e){}
@@ -2973,10 +2973,42 @@ function dcSetup(){
       h("button",{class:"btn ok",onclick:()=>{const v=i.value.trim();if(v&&!/^https:\/\/(discord|discordapp)\.com\/api\/webhooks\/\d+\/[\w-]+$/.test(v)){toast("⚠️ "+L("That is not a Discord webhook link","هذا ليس رابط Discord webhook"),5000);return}ls("zt-discord",v);ov.remove();toast("✔")}},L("Save","حفظ")),
       h("button",{class:"btn sm",onclick:async e=>{const v=i.value.trim();ls("zt-discord",v);e.target.textContent="…";const ok=await dcPost({text:L("Test message from Talk","رسالة تجريبية من Talk")});e.target.textContent="🔔 "+L("Send test","إرسال تجربة");toast(ok?"✔ "+L("Sent. Look in Discord.","أُرسل. انظر في ديسكورد."):"⚠️ "+L("Not sent. Check the link.","لم يُرسل. افحص الرابط."),5000)}},"🔔 "+L("Send test","إرسال تجربة")),
       h("button",{class:"btn g",onclick:()=>{ls("zt-discord","");ov.remove()}},L("Remove","حذف")),h("button",{class:"btn g",onclick:()=>ov.remove()},L("Close","إغلاق")))],420)}
-function lookDialog(){const ov=dlg([h("h2",{},"🎨 "+L("My look","شكلي")),lookSection(),introSection(),
+function lookDialog(){const ov=dlg([h("h2",{},"🎨 "+L("My look","شكلي")),frameSection(),lookSection(),introSection(),
   h("div",{class:"row",style:"gap:6px"},h("button",{class:"btn sm",onclick:dcSetup},"💬 Discord "+L("link","رابط"))),h("button",{class:"btn g",onclick:()=>ov.remove()},L("Close","إغلاق"))],400)}
 function lkFab(){if($("#lkfab"))return;document.body.append(h("button",{id:"lkfab",title:L("My look: icons, caller cards, my intro","شكلي: الرموز وبطاقات المتصل وتعريفي"),style:"position:fixed;left:8px;top:588px;width:40px;height:40px;border-radius:50%;border:0;background:#db2777;color:#fff;font-size:20px;z-index:45;box-shadow:0 2px 10px #0006;cursor:pointer",onclick:lookDialog},"🎨"))}
 setInterval(()=>{lkFab();const e=$("#lkfab");if(e){dockify(e,"lkfab");e.style.display=dockShown()?"":"none"}},1200);
+/* ===== v99 device frames / layouts ===== */
+const FRM={
+ none:{n:["Current (no frame)","الحالي (بدون إطار)"],r:0,b:0,t:0},
+ iphone:{n:["iPhone Pro (island)","آيفون برو (الجزيرة)"],r:50,b:7,t:36,k:"island"},
+ honor:{n:["Honor / Android (punch-hole)","هونر / أندرويد (ثقب)"],r:38,b:5,t:26,k:"hole"},
+ slim:{n:["Slim modern","عصري نحيف"],r:28,b:3,t:3},
+ curved:{n:["Curved edge (Honor Magic)","حواف منحنية"],r:64,b:3,t:3,k:"glow"},
+ tablet:{n:["Tablet","تابلت"],r:24,b:16,t:16,k:"cam"},
+ round:{n:["Soft corners only","زوايا ناعمة فقط"],r:20,b:0,t:0}};
+const FRC=["#000000","#c7cbd4","#d4af37","#1e3a8a","#7f1d1d","#14532d"];
+function frameApply(){
+  let k=ls("zt-frame");if(!FRM[k])k="none";const f=FRM[k],c=ls("zt-framec")||"#000000";
+  let st=$("#frmcss");if(!st){st=document.createElement("style");st.id="frmcss";document.head.append(st)}
+  st.textContent="#app{box-sizing:border-box;padding:"+f.t+"px "+f.b+"px "+f.b+"px}";
+  let el=$("#frm");if(el)el.remove();if(k==="none")return;
+  const kids=[];
+  if(f.k==="island")kids.push(h("div",{style:"position:absolute;top:"+(f.b+5)+"px;left:50%;transform:translateX(-50%);width:104px;height:26px;border-radius:14px;background:"+c}));
+  if(f.k==="hole")kids.push(h("div",{style:"position:absolute;top:"+(f.b+6)+"px;left:50%;transform:translateX(-50%);width:15px;height:15px;border-radius:50%;background:"+c+";box-shadow:0 0 0 2px #0006"}));
+  if(f.k==="cam")kids.push(h("div",{style:"position:absolute;top:5px;left:50%;transform:translateX(-50%);width:7px;height:7px;border-radius:50%;background:#334155"}));
+  const glow=f.k==="glow"?"box-shadow:0 0 0 100vmax "+c+",inset 0 0 22px 2px #38bdf8aa,inset 0 0 8px #fff5;":"box-shadow:0 0 0 100vmax "+c+";";
+  el=h("div",{id:"frm",style:"position:fixed;inset:"+f.b+"px;border-radius:"+Math.max(0,f.r-f.b)+"px;pointer-events:none;z-index:99996;"+glow},...kids);
+  /* notch sits in the bezel area, so draw it outside the inset box */
+  document.body.append(el);
+  const o=h("div",{id:"frm2",style:"position:fixed;inset:0;pointer-events:none;z-index:99997"},...kids);const old=$("#frm2");if(old)old.remove();el.replaceChildren();document.body.append(o)}
+new MutationObserver(()=>{});frameApply();
+function frameSection(){
+  const box=h("div",{class:"col",style:"gap:6px;border-bottom:1px solid #fff2;padding-bottom:8px"});
+  const draw=()=>{const cur=FRM[ls("zt-frame")]?ls("zt-frame"):"none",cc=ls("zt-framec")||"#000000";
+    box.replaceChildren(h("div",{class:"small"},"📱 "+L("Phone frame / layout","إطار الهاتف / الشكل")),
+      h("div",{class:"row",style:"gap:6px;flex-wrap:wrap"},Object.keys(FRM).map(k=>h("button",{class:"btn sm "+(cur===k?"ok":"g"),onclick:()=>{ls("zt-frame",k);frameApply();draw()}},(cur===k?"✔ ":"")+L(FRM[k].n[0],FRM[k].n[1])))),
+      h("div",{class:"row",style:"gap:6px;align-items:center"},h("span",{class:"small muted"},L("Frame colour:","لون الإطار:")),...FRC.map(c=>h("button",{style:"width:28px;height:28px;border-radius:50%;border:3px solid "+(c===cc?"#fff":"#fff4")+";background:"+c,onclick:()=>{ls("zt-framec",c);frameApply();draw()}}))))};
+  draw();return box}
 </script>
 </body>
 </html>
