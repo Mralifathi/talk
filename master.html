@@ -2103,7 +2103,7 @@ SC.arab={n:["Burj Al Arab sunset","برج العرب عند الغروب"],ac:"#
 const SCK=Object.keys(SC);
 
 /* ===== v83 update button + new-version notice ===== */
-const APPV="96";
+const APPV="97";
 async function updateNow(){
   toast("🔄 "+L("Getting the latest version…","جارٍ جلب أحدث نسخة…"),5000);
   try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update().catch(()=>{})))}catch(e){}
@@ -2532,7 +2532,7 @@ async function raStart(picked){
   const msg=h("input",{class:"inp",value:L("Class is live now! Please join.","الحصة بدأت الآن! يرجى الانضمام."),maxlength:80});
   const snd=h("select",{class:"inp"},TONES.filter(x=>x!=="none"&&x!=="custom").map(x=>h("option",{value:x,selected:x==="classic"},t("tones")[x])));
   const pal=h("select",{class:"inp"},[["rainbow",L("Rainbow","ألوان قوس قزح")],["fire",L("Fire (red-orange)","نار")],["ocean",L("Ocean (blue-green)","محيط")],["siren",L("Siren (red-blue)","صفارة")]].map(([v,l])=>h("option",{value:v},l)));
-  const at=h("input",{class:"inp",type:"time"});const alsoN=h("input",{type:"checkbox",checked:true}),chN=h("span",{},""),alsoP=h("input",{type:"checkbox",checked:true}),alsoT=h("input",{type:"checkbox",checked:true}),devCb=h("input",{type:"checkbox"});const chP=h("span",{},""),chT=h("span",{},""),chD=h("span",{},"");let DEVL=[];const useMs=h("input",{type:"checkbox",checked:ms.length>0});
+  const at=h("input",{class:"inp",type:"time"});const alsoD=h("input",{type:"checkbox",checked:dcHook()}),alsoN=h("input",{type:"checkbox",checked:true}),chN=h("span",{},""),alsoP=h("input",{type:"checkbox",checked:true}),alsoT=h("input",{type:"checkbox",checked:true}),devCb=h("input",{type:"checkbox"});const chP=h("span",{},""),chT=h("span",{},""),chD=h("span",{},"");let DEVL=[];const useMs=h("input",{type:"checkbox",checked:ms.length>0});
   const ov=dlg([h("h2",{},"📣 "+L("Ring class","رنين الصف")),
     h("div",{class:"small muted"},(picked&&picked.length?L("Ringing the people you selected: ","سيرن للمحددين: "):L("Ringing everyone in your list: ","سيرن للجميع في قائمتك: "))+rows.length),
     msg,h("div",{class:"small muted"},L("Sound","الصوت")),snd,h("div",{class:"small muted"},L("Flash colours","ألوان الوميض")),pal,
@@ -2542,6 +2542,7 @@ async function raStart(picked){
     h("div",{class:"small"},"✅ "+L("Inside Talk (flash + sound) — always","داخل Talk (وميض + صوت) — دائماً")),
     h("label",{class:"row"},devCb," 📱 "+L("Also all online devices ","وكل الأجهزة المتصلة "),chD),
     h("label",{class:"row"},alsoP," 🔔 "+L("Phone alerts (browser) ","تنبيهات الهاتف (المتصفح) "),chP),
+    h("label",{class:"row"},alsoD," 💬 Discord ",h("button",{class:"btn g sm",type:"button",onclick:e=>{e.preventDefault();dcSetup()}},"⚙️")),
     h("label",{class:"row"},alsoN," 🔔 "+L("ntfy app ","تطبيق ntfy "),chN),
     h("label",{class:"row"},alsoT," ✈️ "+L("Telegram bot ","بوت تيليجرام "),chT),
     h("div",{class:"small muted"},L("WhatsApp, Instagram, Snapchat and SMS cannot be sent by Talk. Use the one-tap list after ringing.","واتساب وإنستغرام وسناب وSMS لا يستطيع Talk إرسالها تلقائياً. استخدم قائمة اللمسة الواحدة بعد الرنين.")),
@@ -2549,7 +2550,7 @@ async function raStart(picked){
       const all=rows.slice();if(useMs.checked)ms.forEach(m=>{[...new Set([m.num,...(m.nums||[])].filter(Boolean))].forEach(nn=>{if(nn!==me.num&&!all.some(r=>r.num===nn))all.push({name:m.name||m.u,num:nn,key:nn})})});
       if(!all.length){toast(L("No one with a number yet. Add numbers in the 📒 list.","لا أحد لديه رقم بعد. أضف أرقاماً في القائمة 📒."),5000);return}
       if(devCb.checked)DEVL.forEach(d=>{if(!all.some(r=>r.num===d.num))all.push({name:d.name,num:d.num,key:d.num})});
-      const o={text:msg.value.trim()||L("Class is live now!","الحصة بدأت!"),snd:snd.value,pal:pal.value,alsoP:alsoP.checked,alsoT:alsoT.checked,alsoN:alsoN.checked,src:rows};ov.remove();
+      const o={text:msg.value.trim()||L("Class is live now!","الحصة بدأت!"),snd:snd.value,pal:pal.value,alsoP:alsoP.checked,alsoT:alsoT.checked,alsoN:alsoN.checked,alsoD:alsoD.checked,src:rows};ov.remove();
       if(at.value){const [hh,mm]=at.value.split(":").map(Number);const d=new Date();d.setHours(hh,mm,0,0);const wait=d-Date.now();if(wait>0){clearTimeout(RA.timer);RA.timer=setTimeout(()=>raSend(all,o),wait);toast("⏰ "+L("Will ring at ","سيرن عند ")+at.value,6000);return}}
       raSend(all,o)}},"📣 "+L("Ring now","ارن الآن")),
     h("button",{class:"btn g",onclick:()=>ov.remove()},L("Cancel","إلغاء"))],440);
@@ -2564,7 +2565,8 @@ async function raSend(list,o){
   const ttl=300000;RA.list={};
   list.forEach(c=>{const id=rid();const m={k:"ring",id,caller:me.num,callerName:me.name,callee:c.num,room:ROOM,state:"ringing",alert:1,txt:o.text,snd:o.snd,pal:o.pal,ttl};RA.list[id]={id,name:c.name,num:c.num,st:"ringing",m};ringWrite(RING_CH,m)});
   setTimeout(()=>{Object.values(RA.list).forEach(x=>{if(x.st==="ringing"){x.st="none"}});raDraw()},ttl);
-  RA.src=o.src||[];if(o.alsoN){ntfyRing(list,o).then(n=>toast("🔔 ntfy: "+n+" "+L("sent","أُرسلت"),4000))}
+  RA.src=o.src||[];if(o.alsoD){dcPost(o).then(r=>toast(r?"💬 Discord: "+L("sent","أُرسل"):"⚠️ Discord: "+L("not sent — check the link in ⚙️","لم يُرسل — افحص الرابط في ⚙️"),5000))}
+  if(o.alsoN){ntfyRing(list,o).then(n=>toast("🔔 ntfy: "+n+" "+L("sent","أُرسلت"),4000))}
   if(o.alsoP||o.alsoT){try{const link=alertLink();if(o.alsoP)pushAlert(list,link);if(o.alsoT)tgAlert(list,link)}catch(e){}}
   raPanel()}
 function raReply(m){const x=RA.list[m.id];if(!x)return;x.st={accepted:"joined",declined:"stopped",snoozed:"snoozed"}[m.state]||x.st;if(x.st==="joined")toast("✅ "+x.name+" "+t("joined"));raDraw()}
@@ -2881,14 +2883,14 @@ const isMst=()=>{try{return !!(MASTER_ED&&msIsMaster())}catch(e){return false}};
 const myIntro=()=>{try{return JSON.parse(ls("zt-intro")||"null")}catch(e){return null}};
 const introShow=()=>{const v=ls("zt-intro-show");return v==null?isMst():v==="1"};
 const DEVINTRO={};
-{const _d=devAll;devAll=async function(){const r=await _d();r.forEach(d=>{if(d&&d.k==="dev")DEVINTRO[d.num]={i:d.intro||null,iv:d.iv===true,av:d.av||null,loc:d.loc||null,seen:d.seen||0}});return r}}
+{const _d=devAll;devAll=async function(){const r=await _d();r.forEach(d=>{if(d&&d.k==="dev")DEVINTRO[d.num]={i:d.intro||null,iv:d.iv===true,av:d.av||null,loc:d.loc||null,seen:d.seen||0,vis:d.vis!==false}});return r}}
 function introVis(num){const x=DEVINTRO[num];if(!x)return null;const has=x.i&&(x.i.w||x.i.v||x.i.p);if(!(has||(x.av&&(x.av.img||x.av.fr))))return null;if(!x.iv&&!isMst())return null;return x}
-async function introGet(num){if(!num)return null;if(!DEVINTRO[num]){try{const d=await Promise.race([acGet("tk_dev_"+num),new Promise(r=>setTimeout(()=>r(null),1500))]);if(d&&d.k==="dev")DEVINTRO[num]={i:d.intro||null,iv:d.iv===true,av:d.av||null,loc:d.loc||null,seen:d.seen||0}}catch(e){}}return introVis(num)}
+async function introGet(num){if(!num)return null;if(!DEVINTRO[num]){try{const d=await Promise.race([acGet("tk_dev_"+num),new Promise(r=>setTimeout(()=>r(null),1500))]);if(d&&d.k==="dev")DEVINTRO[num]={i:d.intro||null,iv:d.iv===true,av:d.av||null,loc:d.loc||null,seen:d.seen||0,vis:d.vis!==false}}catch(e){}}return DEVINTRO[num]||null}
 let INAUD=null;
 function introPlay(v,btn){try{if(INAUD){INAUD.pause();INAUD=null}INAUD=new Audio(v);INAUD.onended=()=>{if(btn)btn.textContent=btn.dataset.t};if(btn){btn.dataset.t=btn.dataset.t||btn.textContent;btn.textContent="🔊 …"}INAUD.play().catch(()=>toast("⚠️ "+L("Could not play","تعذر التشغيل")))}catch(e){}}
-function introBox(x,name,sz){const i=x.i||{};
+function introBox(x,name,sz){const i=(x.iv||isMst())?(x.i||{}):{};
   const box=h("div",{style:"display:flex;flex-direction:column;align-items:center;gap:6px;background:#0008;border-radius:14px;padding:10px;color:#fff;max-width:100%"});
-  box.append(h("div",{style:"border-radius:50%;padding:3px;background:#fff3"},avEl(x.av,name,sz||84)));
+  box.append(h("div",{style:"border-radius:50%;padding:3px;background:#fff3"},avEl(x.vis===false&&!isMst()?null:x.av,name,sz||84)));
   const b=[];if(Date.now()-(x.seen||0)<devSeenMs)b.push("🌍 "+L("Internet","إنترنت"));if(x.loc)b.push("🛰️ GPS");
   if(b.length)box.append(h("div",{class:"small"},b.join("  ")));
   if(i.p)box.append(h("div",{class:"small"},"📍 "+i.p));
@@ -2896,10 +2898,10 @@ function introBox(x,name,sz){const i=x.i||{};
   if(i.v){const pb=h("button",{class:"btn sm",style:"background:#7c4dff;color:#fff"},"▶ 🎤 "+L("Hear me","اسمعني"));pb.dataset.t=pb.textContent;pb.onclick=()=>introPlay(i.v,pb);box.append(pb)}
   return box}
 async function introRing(after,num,name){
-  if(!num||!after)return;const x=await introGet(num);if(!x)return;
+  if(!after)return;const x=(num&&await introGet(num))||{i:null,iv:false,av:null,loc:null,seen:0,vis:true};
   if(cardOn("x")&&after.isConnected){const bx=introBox(x,name,96);bx.style.margin="6px auto";after.after(bx)}
-  if(cardOn("y")){const i=x.i||{};const ban=h("div",{id:"inban",style:"position:fixed;left:8px;right:8px;top:8px;z-index:100002;background:#14234ff2;color:#fff;border-radius:14px;padding:8px 10px;display:flex;gap:10px;align-items:center;box-shadow:0 4px 18px #000a"},
-      avEl(x.av,name,46),h("div",{style:"flex:1;font-size:13px;min-width:0"},h("b",{},(name||"?")+" · "+L("calling…","يتصل…")),h("div",{dir:"auto",style:"overflow:hidden;text-overflow:ellipsis;white-space:nowrap"},(i.w?"✍ "+i.w:"")+(i.p?"  📍 "+i.p:"")),h("div",{},"🌍"+(x.loc?" 🛰️":""))),
+  if(cardOn("y")){const i=(x.iv||isMst())?(x.i||{}):{};const ban=h("div",{id:"inban",style:"position:fixed;left:8px;right:8px;top:8px;z-index:100002;background:#14234ff2;color:#fff;border-radius:14px;padding:8px 10px;display:flex;gap:10px;align-items:center;box-shadow:0 4px 18px #000a"},
+      avEl(x.vis===false&&!isMst()?null:x.av,name,46),h("div",{style:"flex:1;font-size:13px;min-width:0"},h("b",{},(name||"?")+" · "+L("calling…","يتصل…")),h("div",{dir:"auto",style:"overflow:hidden;text-overflow:ellipsis;white-space:nowrap"},(i.w?"✍ "+i.w:"")+(i.p?"  📍 "+i.p:"")),h("div",{},"🌍"+(x.loc?" 🛰️":""))),
       i.v?h("button",{class:"btn sm",style:"background:#7c4dff;color:#fff",onclick:e=>introPlay(i.v,e.target)},"▶"):null);
     $("#inban")&&$("#inban").remove();document.body.append(ban);const iv=setInterval(()=>{if(!$("#inov")&&!$("#raov")){ban.remove();clearInterval(iv)}},600)}}
 function zTag(num,name){if(!cardOn("z"))return null;const x=introVis(num);if(!x)return null;const i=x.i||{};
@@ -2953,6 +2955,28 @@ function lookSection(){
       h("div",{class:"small muted"},L("Who is calling (can use all):","من يتصل (يمكن استخدام الكل):")),
       h("div",{class:"row",style:"gap:6px;flex-wrap:wrap"},[["x",L("X Full card","X بطاقة كاملة")],["y",L("Y Top banner","Y شريط علوي")],["z",L("Z Icons by name","Z رموز بجانب الاسم")]].map(([l,n])=>h("button",{class:"btn sm "+(cardOn(l)?"ok":"g"),onclick:()=>{let c=ls("zt-card")==null?"xyz":ls("zt-card");c=c.includes(l)?c.replace(l,""):c+l;ls("zt-card",c);draw()}},(cardOn(l)?"✔ ":"")+n))))};
   draw();return box}
+/* ===== v97 Look button, always-show caller photo, Discord ===== */
+function dcUrl(){const u=(ls("zt-discord")||"").trim();return /^https:\/\/(discord|discordapp)\.com\/api\/webhooks\/\d+\/[\w-]+$/.test(u)?u:""}
+function dcHook(){return !!dcUrl()}
+async function dcPost(o){const u=dcUrl();if(!u)return false;
+  const link=location.origin+location.pathname+(typeof ROOM!=="undefined"&&ROOM?"?room="+ROOM:"");
+  try{const r=await fetch(u,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({username:"Talk",content:"@everyone 📣 "+(o.text||"Class is live now!")+"\n"+L("Join: ","انضم: ")+link,allowed_mentions:{parse:["everyone"]}})});return r.ok}catch(e){return false}}
+function dcSetup(){
+  const i=h("input",{class:"inp",placeholder:"https://discord.com/api/webhooks/…",value:ls("zt-discord")||"",style:"font-size:12px"});
+  const ov=dlg([h("h2",{},"💬 Discord"),
+    h("ol",{class:"small",style:"margin:0;padding-inline-start:18px;line-height:1.7"},
+      h("li",{},L("In Discord: your server → Server Settings → Integrations → Webhooks → New Webhook.","في ديسكورد: السيرفر ← إعدادات السيرفر ← التكاملات ← Webhooks ← New Webhook.")),
+      h("li",{},L("Choose the channel (e.g. #class-alerts) and press Copy Webhook URL.","اختر القناة (مثل #class-alerts) واضغط Copy Webhook URL.")),
+      h("li",{},L("Paste it here and press Save. It stays on this device only.","الصقه هنا واضغط حفظ. يبقى على هذا الجهاز فقط."))),
+    i,h("div",{class:"small",style:"color:#fbbf24"},L("Keep this link secret. Never send it in chat or share it with students.","أبقِ هذا الرابط سراً. لا ترسله في دردشة ولا تشاركه مع الطلاب.")),
+    h("div",{class:"row",style:"flex-wrap:wrap"},
+      h("button",{class:"btn ok",onclick:()=>{const v=i.value.trim();if(v&&!/^https:\/\/(discord|discordapp)\.com\/api\/webhooks\/\d+\/[\w-]+$/.test(v)){toast("⚠️ "+L("That is not a Discord webhook link","هذا ليس رابط Discord webhook"),5000);return}ls("zt-discord",v);ov.remove();toast("✔")}},L("Save","حفظ")),
+      h("button",{class:"btn sm",onclick:async e=>{const v=i.value.trim();ls("zt-discord",v);e.target.textContent="…";const ok=await dcPost({text:L("Test message from Talk","رسالة تجريبية من Talk")});e.target.textContent="🔔 "+L("Send test","إرسال تجربة");toast(ok?"✔ "+L("Sent. Look in Discord.","أُرسل. انظر في ديسكورد."):"⚠️ "+L("Not sent. Check the link.","لم يُرسل. افحص الرابط."),5000)}},"🔔 "+L("Send test","إرسال تجربة")),
+      h("button",{class:"btn g",onclick:()=>{ls("zt-discord","");ov.remove()}},L("Remove","حذف")),h("button",{class:"btn g",onclick:()=>ov.remove()},L("Close","إغلاق")))],420)}
+function lookDialog(){const ov=dlg([h("h2",{},"🎨 "+L("My look","شكلي")),lookSection(),introSection(),
+  h("div",{class:"row",style:"gap:6px"},h("button",{class:"btn sm",onclick:dcSetup},"💬 Discord "+L("link","رابط"))),h("button",{class:"btn g",onclick:()=>ov.remove()},L("Close","إغلاق"))],400)}
+function lkFab(){if($("#lkfab"))return;document.body.append(h("button",{id:"lkfab",title:L("My look: icons, caller cards, my intro","شكلي: الرموز وبطاقات المتصل وتعريفي"),style:"position:fixed;left:8px;top:588px;width:40px;height:40px;border-radius:50%;border:0;background:#db2777;color:#fff;font-size:20px;z-index:45;box-shadow:0 2px 10px #0006;cursor:pointer",onclick:lookDialog},"🎨"))}
+setInterval(()=>{lkFab();const e=$("#lkfab");if(e){dockify(e,"lkfab");e.style.display=dockShown()?"":"none"}},1200);
 </script>
 </body>
 </html>
