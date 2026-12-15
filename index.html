@@ -624,7 +624,7 @@ function onData(p,d){
   let m;try{m=JSON.parse(d)}catch(e){return}
   if(onX(p,m))return;
   switch(m.t){
-    case"state":p.name=m.name||p.name;p.mic=m.mic;p.cam=m.cam;if(m.hand&&!p.hand){blip("hand");toast("✋ "+p.name+" "+t("handUp"))}p.hand=m.hand;p.sharing=m.sharing;
+    case"state":p.name=m.name||p.name;p.mic=m.mic;p.cam=m.cam;if(m.hand&&!p.hand){blip("hand");toast("✋ "+p.name+" "+t("handUp"));try{handNotify(p)}catch(e){}}p.hand=m.hand;p.sharing=m.sharing;
       if(m.sharing&&AUTOPIN)PIN=p.id;if(!m.sharing&&PIN===p.id&&AUTOPIN)PIN=null;ui();break;
     case"react":floatEmoji(p.id,m.e);break;
     case"chat":addChat(m.m);break;
@@ -2096,7 +2096,7 @@ SC.arab={n:["Burj Al Arab sunset","برج العرب عند الغروب"],ac:"#
 const SCK=Object.keys(SC);
 
 /* ===== v83 update button + new-version notice ===== */
-const APPV="92";
+const APPV="93";
 async function updateNow(){
   toast("🔄 "+L("Getting the latest version…","جارٍ جلب أحدث نسخة…"),5000);
   try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update().catch(()=>{})))}catch(e){}
@@ -2768,6 +2768,46 @@ function avEditor(){
     h("div",{class:"row"},h("button",{class:"btn ok",onclick:()=>{if(av)ls("zt-av",JSON.stringify(av));ov.remove();devReg();toast("✔")}},L("Save","حفظ")),h("button",{class:"btn g",onclick:()=>ov.remove()},L("Cancel","إلغاء")))],400)}
 async function devMapLoad(){try{(await devAll()).forEach(d=>{if(d.k==="dev")DEVMAP[d.num]=d.av||null})}catch(e){}}
 setTimeout(devMapLoad,3000);setInterval(()=>{if(!document.hidden)devMapLoad()},60000);
+
+/* ===== v93 Signals (GPS accuracy, connection) + hand alert ===== */
+function sgBars(n){return ["▂","▄","▆","█"].map((b,i)=>i<n?b:"·").join("")}
+function handNotify(p){
+  try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}
+  if(document.hidden){
+    let n=0;const t0=document.title;const iv=setInterval(()=>{n++;document.title=n%2?"✋ "+(p.name||""):t0;if(n>12||!document.hidden){clearInterval(iv);document.title=t0}},700);
+    try{if("Notification" in window&&Notification.permission==="granted"){const nt=new Notification("✋ "+(p.name||"")+" "+t("handUp"),{tag:"talk-hand",renotify:true,vibrate:[200,100,200],icon:"talk-icon-192.png"});nt.onclick=()=>{window.focus();nt.close()}}}catch(e){}}}
+async function sgOpen(){
+  const rows={};const row=(k,label)=>{const st=h("span",{style:"font-weight:700"},"…"),ex=h("div",{class:"small muted"});rows[k]={set:(txt,extra)=>{st.textContent=txt;if(extra!==undefined)ex.textContent=extra}};return h("div",{class:"col",style:"gap:2px;padding:6px 0;border-bottom:1px solid #fff2"},h("div",{class:"row",style:"justify-content:space-between;gap:8px"},h("span",{},label),st),ex)};
+  const isM=typeof MASTER_ED!=="undefined"&&MASTER_ED&&msIsMaster();
+  const mapBox=h("div",{class:"col",style:"gap:6px"});
+  const shareBtn=h("button",{class:"btn sm"});const drawShare=()=>{const on=ls("zt-devloc")==="1";shareBtn.className="btn sm "+(on?"ok":"g");shareBtn.textContent=on?"✔ ON":"OFF"};drawShare();
+  shareBtn.onclick=()=>{ls("zt-devloc",ls("zt-devloc")==="1"?"0":"1");drawShare();devReg();toast("✔")};
+  const nb=h("button",{class:"btn sm",onclick:async()=>{try{const r=await Notification.requestPermission();rows.not.set(r==="granted"?"✅ "+L("Allowed","مسموح"):r==="denied"?"❌ "+L("Blocked in browser settings","محظور من إعدادات المتصفح"):"⚠️ "+L("Not asked yet","لم يُطلب بعد"))}catch(e){toast("⚠️ "+L("Not supported here","غير مدعوم هنا"))}}},"🔔 "+L("Allow notifications","اسمح بالإشعارات"));
+  const ov=dlg([h("h2",{},"📡 "+L("Signals","الإشارات")),
+    row("gps",L("GPS (satellites)","GPS (الأقمار الصناعية)")),row("net",L("Internet connection","اتصال الإنترنت")),row("lat",L("Speed to Talk server","سرعة الاتصال بخادم Talk")),row("not",L("Notifications (✋ hand, class alerts)","الإشعارات (✋ رفع اليد، تنبيهات الصف)")),
+    h("div",{class:"row",style:"flex-wrap:wrap;gap:6px"},nb,h("span",{class:"small"},L("Share my location with the teacher only: ","مشاركة موقعي مع المعلم فقط: ")),shareBtn),
+    isM?h("h3",{},"🗺 "+L("Members who share location","الأعضاء الذين يشاركون الموقع")):null,isM?mapBox:null,
+    h("div",{class:"small muted"},L("Browsers show GPS accuracy only. They cannot show the satellite count or tell GPS from BeiDou / GLONASS / Galileo.","المتصفحات تعرض دقة GPS فقط. لا تعرض عدد الأقمار ولا تميّز بين GPS وبيدو وغلوناس وغاليليو.")),
+    h("div",{class:"row"},h("button",{class:"btn g sm",onclick:()=>{ov.remove();sgOpen()}},"🔄"),h("button",{class:"btn g",onclick:()=>ov.remove()},L("Close","إغلاق")))],460);
+  // connection
+  const c=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
+  if(c){const bars={"slow-2g":1,"2g":1,"3g":2,"4g":4}[c.effectiveType]||(c.downlink>5?4:c.downlink>1.5?3:2);rows.net.set(sgBars(bars)+" "+(c.type&&c.type!=="unknown"?c.type+" · ":"")+(c.effectiveType||""),(c.downlink?"↓ ~"+c.downlink+" Mbps":"")+(c.rtt?" · rtt "+c.rtt+" ms":"")+(c.saveData?" · "+L("data saver ON","موفّر البيانات يعمل"):""))}
+  else rows.net.set(navigator.onLine?"✅ "+L("Online","متصل"):"❌ "+L("Offline","غير متصل"),L("This browser does not report the connection type.","هذا المتصفح لا يعرض نوع الاتصال."));
+  try{const t0=performance.now();await fetch("app-ver.json?"+Date.now(),{cache:"no-store"});const ms=Math.round(performance.now()-t0);rows.lat.set((ms<300?sgBars(4):ms<800?sgBars(3):ms<2000?sgBars(2):sgBars(1))+" "+ms+" ms",ms<800?L("Good for audio and video","جيد للصوت والفيديو"):ms<2000?L("Fair: audio fine, video may stutter","متوسط: الصوت جيد والفيديو قد يتقطع"):L("Weak: expect delays","ضعيف: توقع تأخيراً"))}catch(e){rows.lat.set("❌ "+L("No answer","لا استجابة"))}
+  // notifications
+  rows.not.set("Notification" in window?(Notification.permission==="granted"?"✅ "+L("Allowed","مسموح"):Notification.permission==="denied"?"❌ "+L("Blocked in browser settings","محظور من إعدادات المتصفح"):"⚠️ "+L("Not asked yet","لم يُطلب بعد")):"❌ "+L("Not supported here","غير مدعوم هنا"));
+  // gps
+  if(!navigator.geolocation)rows.gps.set("❌ "+L("Not supported","غير مدعوم"));
+  else{rows.gps.set("… "+L("looking for satellites","البحث عن الأقمار"));
+    navigator.geolocation.getCurrentPosition(p=>{const a=Math.round(p.coords.accuracy);const lv=a<=20?4:a<=60?3:a<=200?2:1;rows.gps.set(sgBars(lv)+" "+(lv>=4?L("Good","جيد"):lv===3?L("Fair","متوسط"):L("Weak","ضعيف"))+" · ±"+a+" m",(p.coords.altitude!=null?L("altitude ","الارتفاع ")+Math.round(p.coords.altitude)+" m · ":"")+(a>200?L("Weak indoors. Go near a window or outside.","ضعيف داخل المبنى. اقترب من نافذة أو اخرج."):L("Position found","تم تحديد الموقع")))},
+      e=>rows.gps.set("❌ "+(e.code===1?L("Permission blocked","الإذن محظور"):L("No signal (try near a window)","لا إشارة (جرب قرب نافذة)")),e.code===1?L("Tap 🔒 in the address bar and allow location.","اضغط 🔒 في شريط العنوان واسمح بالموقع."):""),{enableHighAccuracy:true,timeout:15000,maximumAge:0})}
+  // members map (master)
+  if(isM){let ds=[];try{ds=(await devAll()).filter(d=>d.k==="dev"&&d.loc)}catch(e){}
+    if(!ds.length)mapBox.replaceChildren(h("div",{class:"muted small"},L("Nobody shares their location yet. Each person turns it on in Devices ⚙️ or here.","لا أحد يشارك موقعه بعد. كل شخص يفعّلها من الأجهزة ⚙️ أو من هنا.")));
+    else{const fr=h("iframe",{style:"width:100%;height:220px;border:0;border-radius:10px;background:#111",loading:"lazy"});const show=d=>{const e=.01;fr.src="https://www.openstreetmap.org/export/embed.html?bbox="+(d.loc.lon-e)+","+(d.loc.lat-e)+","+(d.loc.lon+e)+","+(d.loc.lat+e)+"&layer=mapnik&marker="+d.loc.lat+","+d.loc.lon};
+      mapBox.replaceChildren(fr,...ds.map(d=>h("button",{class:"btn g sm",style:"justify-content:flex-start;gap:8px;text-align:start",onclick:()=>show(d)},avEl(d.av,d.name,26),d.name+" · "+d.loc.lat+", "+d.loc.lon+" · "+devAgo(d))));show(ds[0])}}}
+function sgFab(){if($("#sgfab"))return;document.body.append(h("button",{id:"sgfab",title:L("Signals: GPS, connection","الإشارات: GPS والاتصال"),style:"position:fixed;left:8px;top:542px;width:40px;height:40px;border-radius:50%;border:0;background:#0d9488;color:#fff;font-size:20px;z-index:45;box-shadow:0 2px 10px #0006;cursor:pointer",onclick:sgOpen},"📡"))}
+setInterval(()=>{sgFab();const e=$("#sgfab");if(e){dockify(e,"sgfab");e.style.display=dockShown()?"":"none"}},1200);
 
 </script>
 </body>
