@@ -480,7 +480,7 @@ const initials=n=>(n||"?").trim().split(/\s+/).slice(0,2).map(w=>w[0]).join("").
 /* ============ media ============ */
 const QV={low:{w:320,h:180,f:15},std:{w:640,h:360,f:24},hd:{w:1280,h:720,f:30}};
 async function gum(c){try{return await navigator.mediaDevices.getUserMedia(c)}catch(e){return null}}
-let LOCKLOW=ls("zt-lowlock")==="1",LOW=ls("zt-lowman")==="1"||LOCKLOW,NETBAD=0,NETLVL="good";
+let LOCKLOW=ls("zt-lowlock")==="1",LOW=!!LOCKLOW,NETBAD=0,NETLVL="good";
 let CAMFACE="user";
 async function getVideo(){const q=LOW?{w:160,h:90,f:8}:QV[QUAL];const base={width:{ideal:q.w},height:{ideal:q.h},frameRate:{ideal:q.f}};let s=null;if(DEV.cam)s=await gum({video:{...base,deviceId:{exact:DEV.cam}}});if(!s&&CAMFACE!=="user")s=await gum({video:{...base,facingMode:{ideal:CAMFACE}}});if(!s)s=await gum({video:base});return s&&s.getVideoTracks()[0]||null}
 let AQ=ls("zt-aq")||"high";const AQB={std:32000,high:64000,studio:128000,music:128000};
@@ -2096,7 +2096,7 @@ SC.arab={n:["Burj Al Arab sunset","برج العرب عند الغروب"],ac:"#
 const SCK=Object.keys(SC);
 
 /* ===== v83 update button + new-version notice ===== */
-const APPV="91";
+const APPV="92";
 async function updateNow(){
   toast("🔄 "+L("Getting the latest version…","جارٍ جلب أحدث نسخة…"),5000);
   try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update().catch(()=>{})))}catch(e){}
