@@ -88,6 +88,13 @@ h2{margin:0 0 8px;font-size:20px}
 .cb.off{background:#7f1d1d}.cb.on{background:#0e7490}
 .cb.leave{background:var(--bad)}
 .cb .bd{position:absolute;top:-4px;right:-4px;background:var(--bad);border-radius:99px;font-size:11px;padding:1px 6px;display:none}
+#bar[data-m=hidden]{display:none}
+#bar[data-m=small]{flex-wrap:nowrap;overflow-x:auto;justify-content:center;gap:6px}
+#bar[data-m=small] .cb:not(.ess){display:none}
+#bar[data-m=small] .cb{min-width:56px}
+#bmfab{position:absolute;top:8px;right:8px;display:flex;gap:6px;z-index:30;opacity:.8}
+#bmfab button{width:40px;height:40px;border-radius:50%;border:0;background:#7c4dffcc;color:#fff;font-size:18px}
+#bmfab button.on{background:#16a34add}
 #side{width:340px;max-width:100%;background:var(--p1);border-inline-start:1px solid var(--p2);display:none;flex-direction:column;min-height:0}
 #side.open{display:flex}
 @media(max-width:800px){#side{position:absolute;inset:0;width:100%;z-index:20}}
@@ -2096,7 +2103,7 @@ SC.arab={n:["Burj Al Arab sunset","برج العرب عند الغروب"],ac:"#
 const SCK=Object.keys(SC);
 
 /* ===== v83 update button + new-version notice ===== */
-const APPV="94";
+const APPV="95";
 async function updateNow(){
   toast("🔄 "+L("Getting the latest version…","جارٍ جلب أحدث نسخة…"),5000);
   try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update().catch(()=>{})))}catch(e){}
@@ -2840,6 +2847,27 @@ async function ntfyRing(list,o){
   await Promise.all(list.map(async c=>{const tp=map[c.num];if(!tp)return;if(await ntfyPost(tp,"📣 "+(me.name||"Talk"),o.text,click,5))n++}));
   return n}
 
+/* ===== v95 button bar modes: drawer + auto-hide + 3 sizes ===== */
+let BM=ls("zt-bm")||((matchMedia("(pointer:coarse)").matches||innerWidth<700)?"small":"full"),BMX=false,BMH=false,BMT=0;
+const BMA=()=>ls("zt-bauto")==="1";
+const BMN={full:["Full buttons","كل الأزرار"],small:["Small buttons","أزرار صغيرة"],hidden:["Buttons hidden","الأزرار مخفية"]};
+function bmApply(){
+  const b=$("#bar");if(!b)return;
+  b.querySelectorAll(".bx").forEach(x=>x.remove());
+  b.querySelectorAll(".cb").forEach(x=>{const ic=(x.querySelector(".i")||{}).textContent||"";x.classList.toggle("ess","🎤🔇📷🚫✋💬☎️⏹⋯".includes(ic)&&ic!=="")});
+  const eff=(BM==="hidden"||BMH)?"hidden":(BM==="small"&&!BMX)?"small":"full";
+  b.dataset.m=eff;
+  if(BM==="small"){b.append(h("button",{class:"cb bx ess",title:"more",onclick:()=>{BMX=!BMX;bmApply()}},h("span",{class:"i"},BMX?"⌄":"⌃"),BMX?L("Less","أقل"):L("All","الكل")))}
+  const w=$("#stagew");if(w&&!$("#bmfab")){
+    w.append(h("div",{id:"bmfab"},
+      h("button",{id:"bmcy",title:"Buttons size",onclick:()=>{BM=BM==="full"?"small":BM==="small"?"hidden":"full";BMX=false;BMH=false;ls("zt-bm",BM);toast("⇕ "+L(BMN[BM][0],BMN[BM][1]),2000);bmApply()}},"⇕"),
+      h("button",{id:"bmau",title:"Auto-hide",onclick:()=>{ls("zt-bauto",BMA()?"0":"1");BMH=false;toast("⏱ "+(BMA()?L("Auto-hide ON (tap the video to show buttons)","إخفاء تلقائي (المس الفيديو لإظهار الأزرار)"):L("Auto-hide OFF","الإخفاء التلقائي متوقف")),3000);bmApply();bmKick()}},"⏱")))}
+  const au=$("#bmau");if(au)au.classList.toggle("on",BMA());
+  const cy=$("#bmcy");if(cy)cy.dataset.m=BM;
+}
+function bmKick(){clearTimeout(BMT);if(!BMA()||BM==="hidden")return;BMT=setTimeout(()=>{if(!$("#bar")||$(".menu")||$(".ov"))return bmKick();BMH=true;bmApply()},4000)}
+document.addEventListener("pointerdown",e=>{if(!$("#bar"))return;if(e.target.closest("#bmfab"))return;if(BMH){BMH=false;bmApply()}bmKick()},true);
+{const _c=controls;controls=function(){_c();bmApply()}}
 </script>
 </body>
 </html>
