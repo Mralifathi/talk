@@ -112,9 +112,9 @@ h2{margin:0 0 8px;font-size:20px}
 .menu button{background:transparent;border:0;text-align:start;padding:9px 10px;border-radius:8px;color:var(--tx)}
 .menu button:hover{background:var(--p2)}
 .menu .em{display:flex;gap:4px;flex-wrap:wrap}.menu .em button{font-size:24px;padding:4px 8px}
-.ov{position:fixed;inset:0;background:#000b;z-index:50;display:flex;align-items:center;justify-content:center;padding:14px}
+.ov{position:fixed;inset:0;background:#000b;z-index:99995;display:flex;align-items:center;justify-content:center;padding:14px}
 .ov .card{max-height:92vh;overflow:auto}
-#toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;z-index:99;pointer-events:none}
+#toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;z-index:100003;pointer-events:none}
 #toast div{background:#020617ee;border:1px solid var(--p2);padding:8px 14px;border-radius:12px;font-size:14px}
 .bar{height:14px;background:#0b1220;border-radius:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ac)}
 .star{font-size:34px;background:none;border:0;opacity:.35}.star.on{opacity:1}
@@ -913,7 +913,7 @@ function incoming(m){
     h("div",{class:"col",style:"width:100%"},h("button",{class:"btn ok",onclick:()=>{go(true)}},"🎥 "+t("accAV")),h("button",{class:"btn",onclick:()=>{go(false)}},"🎤 "+t("accAudio")),
       h("button",{class:"btn r",onclick:()=>{clog(m,"declined");stopRing();ov.remove();INCALL=null;if(m.callee===me.num){const r={...m,state:"declined"};ringWrite(RING_CH2||RING_CH,r)}}},"✖ "+t("decline")))));
   function go(video){clog(m,"answered");stopRing();ov.remove();INCALL=null;ENTER_NOCAM=!video;const n=ls("zt-name")||me.name;if(!n){askName(()=>acceptCall(m))}else{me.name=n;acceptCall(m)}}
-  document.body.append(ov);addContact(m.caller,who);incomingNotify(who);try{document.title="📞 "+who;setTimeout(()=>{document.title="Talk"},6000)}catch(e){}
+  document.body.append(ov);introRing(ov.querySelector(".card h2"),m.caller,who);addContact(m.caller,who);incomingNotify(who);try{document.title="📞 "+who;setTimeout(()=>{document.title="Talk"},6000)}catch(e){}
   setTimeout(()=>{if(INCALL&&INCALL.id===m.id){stopRing();ov.remove();INCALL=null}},40000);
 }
 function askName(done){const i=h("input",{class:"inp",placeholder:t("name"),maxlength:30});const ov=h("div",{class:"ov"},h("div",{class:"card col",style:"max-width:360px"},h("h2",{},t("name")),i,h("button",{class:"btn",onclick:()=>{if(!i.value.trim())return;me.name=i.value.trim();ls("zt-name",me.name);ov.remove();done()}},"OK")));document.body.append(ov);i.focus()}
@@ -1633,7 +1633,7 @@ function dirView(opts){
     const inM=n=>INMEET&&peers().some(p=>p.num===n);
     const list=shown.map(r=>h("div",{class:"prow",style:"flex-wrap:wrap;row-gap:4px"},
       h("input",{type:"checkbox",checked:!!sel[r.key],onchange:e=>{sel[r.key]=e.target.checked;draw()}}),
-      avEl(DEVMAP[r.num],r.name,28),h("span",{class:"nm"},(STATON&&r.num?h("i",{class:"st "+onSt(r.num),title:pstL(onSt(r.num))}):null),r.name),(STATON&&r.num?h("span",{class:"small muted"},pstL(onSt(r.num))):null),r.num?h("span",{class:"pill",style:"font-weight:700;letter-spacing:1px"},"#"+r.num):null,inM(r.num)?h("span",{title:t("inCall")},"🟢"):null,
+      avEl(DEVMAP[r.num],r.name,28),h("span",{class:"nm"},(STATON&&r.num?h("i",{class:"st "+onSt(r.num),title:pstL(onSt(r.num))}):null),r.name,zTag(r.num,r.name)),(STATON&&r.num?h("span",{class:"small muted"},pstL(onSt(r.num))):null),r.num?h("span",{class:"pill",style:"font-weight:700;letter-spacing:1px"},"#"+r.num):null,inM(r.num)?h("span",{title:t("inCall")},"🟢"):null,
       h("button",{class:"btn g sm",title:L("Edit phone & apps","تعديل الهاتف والتطبيقات"),onclick:()=>contactEditor(r)},"✏️"),
       h("button",{class:"btn g sm",title:L("Alert on phone apps","تنبيه على تطبيقات الهاتف"),onclick:()=>alertRows([r])},"🔔"),
       r.num?h("button",{class:"btn sm",title:t("call"),onclick:()=>{if(STATON&&onSt(r.num)==="off")toast(L("Looks offline — also press 🔔 to alert their phone","يبدو غير متصل — اضغط 🔔 لتنبيه هاتفه"),6000);opts.call([r])}},"📞"):null));
@@ -2064,7 +2064,7 @@ const GUIDE=[
  {i:6,t:["Weak or expensive WiFi","واي فاي ضعيف أو غالٍ"],w:["Uses a fraction of the data: voice first, camera off.","يستهلك جزءاً صغيراً من البيانات: الصوت أولاً والكاميرا مغلقة."],s:[["In the meeting press 🎚 Volume.","في الاجتماع اضغط 🎚 الصوت."],["Turn on “Low-data mode” (1).","فعّل «وضع البيانات المنخفضة» (1)."],["Turn on “Lock” (2) so the camera stays off.","فعّل «القفل» (2) لتبقى الكاميرا مغلقة."]]},
  {i:7,t:["My @name and friends","اسمي @ وأصدقائي"],w:["Be found by a name, like Snapchat, with no phone number.","ليجدك الناس باسم، مثل سناب شات، بلا رقم هاتف."],s:[["Press 👤, type your @name (1), for example abdul_9a, then Save.","اضغط 👤 واكتب اسمك @ (1)، مثلاً abdul_9a، ثم احفظ."],["Example: search @sara_9a (2), then press Add (3).","مثال: ابحث عن @sara_9a (2) ثم اضغط إضافة (3)."],["Send them a voice message or call (3). 🚫 blocks.","أرسل له رسالة صوتية أو اتصل (3). 🚫 للحظر."]]},
  {i:8,t:["Alerts on your phone","تنبيهات على هاتفك"],w:["Your teacher’s call shows on the lock screen, even when Talk is closed.","تظهر مكالمة المعلم على شاشة القفل حتى لو كان Talk مغلقاً."],s:[["Press “Allow alerts” (1) once and accept.","اضغط «السماح بالتنبيهات» (1) مرة واحدة ووافق."],["Optional: “Connect Telegram” (2), then press START in Telegram.","اختياري: «اربط تيليجرام» (2) ثم اضغط START في تيليجرام."],["Needs internet on the phone. iPhone: install Talk first.","يحتاج إنترنت على الهاتف. آيفون: ثبّت Talk أولاً."]]},
- {i:10,t:["Nearby: no internet","قريب: بلا إنترنت"],w:["Two devices next to each other can talk with no internet at all: same WiFi or one phone's hotspot.","جهازان متجاوران يتحدثان بلا إنترنت: نفس الواي فاي أو نقطة اتصال هاتف واحد."],s:[["Press 📡. One person taps “I start” and shows the QR (1) or sends the code (2).","اضغط 📡. يضغط أحدهما «أنا أبدأ» ويعرض الرمز (1) أو يرسل النص (2)."],["The other person scans it or pastes it, then shows the answer code back.","الآخر يمسحه أو يلصقه ثم يعرض رمز الرد."],["Paste or scan the answer (3), press Connect. Chat, voice notes and live voice work.","الصق رمز الرد أو امسحه (3) واضغط اتصال. الدردشة والملاحظات الصوتية والصوت المباشر تعمل."]]},
+ {i:10,t:["Nearby: no internet","قريب: بلا إنترنت"],w:["Two devices next to each other can talk with no internet at all: same WiFi or one phone's hotspot.","جهازان متجاوران يتحدثان بلا إنترنت: نفس الواي فاي أو نقطة اتصال هاتف واحد."],s:[["Press the Nearby button (left side, 📶 🔗 or 🤝). One person taps “I start” and shows the QR (1) or sends the code (2).","اضغط 📡. يضغط أحدهما «أنا أبدأ» ويعرض الرمز (1) أو يرسل النص (2)."],["The other person scans it or pastes it, then shows the answer code back.","الآخر يمسحه أو يلصقه ثم يعرض رمز الرد."],["Paste or scan the answer (3), press Connect. Chat, voice notes and live voice work.","الصق رمز الرد أو امسحه (3) واضغط اتصال. الدردشة والملاحظات الصوتية والصوت المباشر تعمل."]]},
  {i:11,t:["Pictures, colours and buttons","الصور والألوان والأزرار"],w:["Change the look when you like, and move or hide the round buttons.","غيّر الشكل متى شئت وحرّك الأزرار الدائرية أو أخفها."],s:[["Press 🎨: “Change automatically” (1) changes colours and pictures every hour, day or week.","اضغط 🎨: «تغيير تلقائي» (1) يغيّر الألوان والصور كل ساعة أو يوم أو أسبوع."],["Or tap one picture (2): rainforest, Canada, Africa, Dubai. Pictures use no internet and switch off in Low-data and while sharing (3).","أو اختر صورة (2): غابة، كندا، أفريقيا، دبي. الصور لا تستهلك إنترنت وتُطفأ في وضع البيانات المنخفضة وأثناء المشاركة (3)."],["Drag any round button anywhere. ✕ hides them all, ☰ shows them.","اسحب أي زر دائري إلى أي مكان. ✕ يخفيها كلها و☰ يظهرها."]]},
  {i:12,t:["All messages","كل الرسائل"],w:["Missed calls, voice messages and videos in one place.","المكالمات الفائتة والرسائل الصوتية والفيديو في مكان واحد."],s:[["Press 🎙: the first tab “All messages” (1). A red number shows what is new.","اضغط 🎙: التبويب الأول «كل الرسائل» (1). الرقم الأحمر يعني جديداً."],["Tap 📞 on a missed call to call back, ▶ to play, 💾 to save, ✕ to delete.","اضغط 📞 للاتصال، ▶ للتشغيل، 💾 للحفظ، ✕ للحذف."],["Email buttons (2) open your own mailbox in a new tab.","أزرار البريد (2) تفتح صندوق بريدك في تبويب جديد."]]},
  {i:9,t:["Install Talk as an app","ثبّت Talk كتطبيق"],w:["Opens like a normal app, faster, with its own icon.","يفتح كتطبيق عادي وأسرع وله أيقونة خاصة."],s:[["Press the green Install button (1).","اضغط زر التثبيت الأخضر (1)."],["If nothing happens: browser menu ⋮ then “Install app”.","إن لم يحدث شيء: قائمة المتصفح ⋮ ثم «تثبيت التطبيق»."],["iPhone: Share, then “Add to Home Screen”.","آيفون: مشاركة ثم «إضافة إلى الشاشة الرئيسية»."]]}];
@@ -2103,7 +2103,7 @@ SC.arab={n:["Burj Al Arab sunset","برج العرب عند الغروب"],ac:"#
 const SCK=Object.keys(SC);
 
 /* ===== v83 update button + new-version notice ===== */
-const APPV="95";
+const APPV="96";
 async function updateNow(){
   toast("🔄 "+L("Getting the latest version…","جارٍ جلب أحدث نسخة…"),5000);
   try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update().catch(()=>{})))}catch(e){}
@@ -2199,7 +2199,7 @@ function nbRecVoice(){
     mr.start();setTimeout(()=>{if(mr.state!=="inactive")mr.stop()},25000);if(NBXDRAW)NBXDRAW()})()}
 function nearbyDialog(){
   if(NBXOV)NBXOV.remove();const body=h("div",{class:"col",style:"gap:8px;max-height:72vh;overflow:auto"});
-  const ov=NBXOV=dlg([h("h2",{},"📡 "+L("Nearby (no internet)","قريب (بدون إنترنت)")),body,h("button",{class:"btn g",onclick:()=>{nbClose();NBXDRAW=null;ov.remove();NBXOV=null}},"✕ "+L("Close and disconnect","إغلاق وقطع الاتصال"))],440);
+  const ov=NBXOV=dlg([h("h2",{},ICG("nb")+" "+L("Nearby (no internet)","قريب (بدون إنترنت)")),body,h("button",{class:"btn g",onclick:()=>{nbClose();NBXDRAW=null;ov.remove();NBXOV=null}},"✕ "+L("Close and disconnect","إغلاق وقطع الاتصال"))],440);
   let paste="";const ta=ph=>h("textarea",{class:"inp",rows:3,placeholder:ph,style:"font:12px monospace",oninput:e=>{paste=e.target.value}});
   NBXDRAW=()=>{if(!document.body.contains(ov)){NBXDRAW=null;return}const rows=[];
     if(!NBX){rows.push(h("div",{class:"small muted"},L("Talk to a phone or computer next to you with NO internet. Both must be on the same WiFi, or on one phone's hotspot. Open Talk once with internet first so it is saved on the device.","تحدّث مع هاتف أو حاسوب بجانبك بلا إنترنت. يجب أن يكونا على نفس الواي فاي أو على نقطة اتصال هاتف واحد. افتح Talk مرة مع الإنترنت ليُحفظ على الجهاز.")));
@@ -2570,7 +2570,7 @@ async function raSend(list,o){
 function raReply(m){const x=RA.list[m.id];if(!x)return;x.st={accepted:"joined",declined:"stopped",snoozed:"snoozed"}[m.state]||x.st;if(x.st==="joined")toast("✅ "+x.name+" "+t("joined"));raDraw()}
 const RA_ICON={ringing:"🔔",joined:"✅",snoozed:"⏰",stopped:"✖",none:"—"};
 function raDraw(){const p=RA.panel;if(!p||!document.body.contains(p.ov))return;const xs=Object.values(RA.list);
-  p.box.replaceChildren(...xs.map(x=>h("div",{class:"prow"},avEl(DEVMAP[x.num],x.name,30),h("span",{style:"font-size:20px"},RA_ICON[x.st]||""),h("span",{class:"nm"},x.name),h("span",{class:"pill"},"#"+x.num),h("span",{class:"small muted"},{ringing:L("ringing","يرن"),joined:L("joined","انضم"),snoozed:L("snoozed","مؤجل"),stopped:L("stopped","أوقف"),none:L("no answer","لا رد")}[x.st]),
+  p.box.replaceChildren(...xs.map(x=>h("div",{class:"prow"},avEl(DEVMAP[x.num],x.name,30),h("span",{style:"font-size:20px"},RA_ICON[x.st]||""),h("span",{class:"nm"},x.name,zTag(x.num,x.name)),h("span",{class:"pill"},"#"+x.num),h("span",{class:"small muted"},{ringing:L("ringing","يرن"),joined:L("joined","انضم"),snoozed:L("snoozed","مؤجل"),stopped:L("stopped","أوقف"),none:L("no answer","لا رد")}[x.st]),
     x.st==="ringing"||x.st==="snoozed"?h("button",{class:"btn g sm",onclick:()=>{const r={...x.m,state:"cancelled"};ringWrite(RING_CH,r);x.st="stopped";raDraw()}},"⏹"):null)));
   const c={joined:0,ringing:0};xs.forEach(x=>{if(c[x.st]!==undefined)c[x.st]++});p.cnt.textContent="✅ "+c.joined+"  🔔 "+c.ringing+"  / "+xs.length}
 function raPanel(){if(RA.panel&&document.body.contains(RA.panel.ov))RA.panel.ov.remove();
@@ -2597,7 +2597,7 @@ function raShow(m){
     h("button",{style:"background:#0ea5e9;color:#fff",onclick:()=>{clog(m,"answered");raClose();st.open=false;ENTER_NOCAM=true;const n=ls("zt-name")||me.name;const go=()=>acceptCall(m);if(!n)askName(go);else{me.name=n;go()}}},"🎤 "+L("Join with audio only","انضم بالصوت فقط")),
     h("button",{style:"background:#f59e0b;color:#000",onclick:()=>{reply("snoozed");raClose();st.open=false;setTimeout(()=>{if(!st.gone)raShow(m)},60000);toast("⏰ "+L("Ringing again in 1 minute","سيرن مجدداً بعد دقيقة"))}},"⏰ "+L("Snooze 1 minute","تأجيل دقيقة")),
     h("button",{style:"background:#475569;color:#fff",onclick:()=>{clog(m,"declined");reply("declined");raClose();st.open=false;st.gone=true}},"✖ "+L("Stop","إيقاف"))));
-  document.body.append(ov);ov.style.background=cols[0];
+  document.body.append(ov);ov.style.background=cols[0];introRing(ov.querySelector(".rab h1"),m.caller,m.callerName);
   RA.fl=setInterval(()=>{i=(i+1)%cols.length;ov.style.background=cols[i]},450);
   let tt=0;RA.tt=setInterval(()=>{tt^=1;try{document.title=tt?"📣 "+(m.txt||"CLASS"):"🔔 Talk"}catch(e){}},700);
   RA.vb=setInterval(()=>{try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}},2500);
@@ -2623,7 +2623,7 @@ async function devReg(){
     let st=d&&d.st;if(!st){st="ok";if(MASTER_ED){const c=await msCfg();if(c&&c.devApprove)st="pending"}}
     const s=msSess();if(s&&s.r==="master")st="ok";
     let loc=null;if(ls("zt-devloc")==="1"){loc=await devGeo();if(loc)DEVC.loc=loc;else loc=DEVC.loc}
-    const o={k:"dev",num:me.num,name:String(name).slice(0,40),nick:(ls("zt-devnick")||"").slice(0,30),phone:(ls("zt-myphone")||"").replace(/\D/g,"").slice(0,16),acct:(s&&s.u)||"",st,vis:ls("zt-devvis")!=="0",av:myAv(),ntfy:(ls("zt-ntfy-on")==="1"?ls("zt-ntfy"):""),loc:loc||null,seen:Date.now(),first:(d&&d.first)||Date.now(),ua:devModel()};
+    const o={k:"dev",num:me.num,name:String(name).slice(0,40),nick:(ls("zt-devnick")||"").slice(0,30),phone:(ls("zt-myphone")||"").replace(/\D/g,"").slice(0,16),acct:(s&&s.u)||"",st,vis:ls("zt-devvis")!=="0",av:myAv(),ntfy:(ls("zt-ntfy-on")==="1"?ls("zt-ntfy"):""),intro:myIntro(),iv:introShow(),loc:loc||null,seen:Date.now(),first:(d&&d.first)||Date.now(),ua:devModel()};
     await acSet(key,o);DEVC.st=st;
     if(st==="blocked")devBlockedUI();
   }catch(e){}}
@@ -2652,6 +2652,8 @@ async function devPanel(opts){
     h("div",{class:"small muted"},L("This device: ","هذا الجهاز: ")+(ls("zt-name")||me.name||"?")+" · #"+me.num+" · "+devModel()),
     h("div",{class:"row",style:"flex-wrap:nowrap"},avEl(myAv(),ls("zt-name"),40),h("button",{class:"btn sm",onclick:avEditor},"🖼 "+L("My picture / animation","صورتي / حركة")),nk),h("div",{class:"row",style:"flex-wrap:nowrap"},ph,h("button",{class:"btn sm",onclick:()=>{ls("zt-myphone",ph.value.replace(/\D/g,""));ls("zt-devnick",nk.value.trim());devReg();toast("✔")}},L("Save","حفظ"))),
     ntfySection(),
+    lookSection(),
+    introSection(),
     tog(L("👁 Show this device to others","👁 إظهار هذا الجهاز للآخرين"),"zt-devvis",true),
     h("div",{class:"row",style:"justify-content:space-between;gap:6px"},h("span",{class:"small"},L("🟢 Stay online (keep screen awake)","🟢 ابقَ متصلاً (إبقاء الشاشة مضاءة)")),h("button",{class:"btn sm "+(SWL.on?"ok":"g"),onclick:async e=>{await wlToggle();e.target.className="btn sm "+(SWL.on?"ok":"g");e.target.textContent=!("wakeLock" in navigator)?L("Not supported here","غير مدعوم هنا"):SWL.on?"✔ ON":"OFF"}},!("wakeLock" in navigator)?L("Not supported here","غير مدعوم هنا"):SWL.on?"✔ ON":"OFF")),
     tog(L("📍 Share my location with the teacher only","📍 مشاركة موقعي مع المعلم فقط"),"zt-devloc",false));
@@ -2672,7 +2674,7 @@ async function devPanel(opts){
     const upd=async(d,o)=>{Object.assign(d,o);await acSet("tk_dev_"+d.num,d);draw()};
     box.replaceChildren(...(ds.length?ds.map(d=>h("div",{class:"prow",style:"flex-wrap:wrap;row-gap:3px;align-items:flex-start"},
       h("span",{style:"flex:none;border-radius:50%;padding:2px;background:"+(devOn(d)?"#22c55e":"#6b7280")},avEl(d.av,d.name,34)),
-      h("div",{style:"flex:1;min-width:140px"},h("div",{class:"nm"},(d.st==="pending"?"⏳ ":d.st==="blocked"?"🔒 ":d.vis===false?"🙈 ":"")+d.name+(d.acct?" (@"+d.acct+")":"")+" "),
+      h("div",{style:"flex:1;min-width:140px"},h("div",{class:"nm"},(d.st==="pending"?"⏳ ":d.st==="blocked"?"🔒 ":d.vis===false?"🙈 ":"")+d.name+(d.acct?" (@"+d.acct+")":"")+" ",zTag(d.num,d.name)),
         h("div",{class:"small muted"},"#"+d.num+(d.nick?" · "+d.nick:"")+" · "+(d.ua||"")+" · "+devAgo(d)),
         isM&&d.phone?h("div",{class:"small"},"☎ +"+d.phone):null,
         isM&&d.loc?h("a",{class:"small",style:"color:#38bdf8",target:"_blank",rel:"noopener",href:"https://www.google.com/maps?q="+d.loc.lat+","+d.loc.lon},"📍 "+d.loc.lat+", "+d.loc.lon+" · "+L("open map","افتح الخريطة")):null),
@@ -2753,6 +2755,7 @@ const AVE=["🦁","🐼","🦊","🐸","🐧","🦄","🚀","⭐","⚽","🎨","
 const DEVMAP={};
 const myAv=()=>{try{return JSON.parse(ls("zt-av")||"null")}catch(e){return null}};
 function avEl(av,name,sz){sz=sz||34;const base="width:"+sz+"px;height:"+sz+"px;font-size:"+Math.round(sz*.55)+"px;";
+  if(av&&av.fr&&av.fr.length){const im=h("img",{src:av.fr[0],class:"av",style:base+"object-fit:cover;background:#fff"});if(av.fr.length>1){let i=0,miss=0;const iv=setInterval(()=>{if(!im.isConnected){if(++miss>40)clearInterval(iv);return}miss=0;i=(i+1)%av.fr.length;im.src=av.fr[i]},av.ms||350)}return im}
   if(av&&av.img)return h("img",{src:av.img,class:"av",style:base+"object-fit:cover"});
   if(av&&av.e)return h("span",{class:"av av-"+(av.a||"none"),style:base+"background:"+(av.c||"#3b82f6")},h("i",{},av.e));
   const n=String(name||"?"),c=AVC[[...n].reduce((a,x)=>a+x.charCodeAt(0),0)%AVC.length];return h("span",{class:"av",style:base+"background:"+c},n.trim().charAt(0).toUpperCase()||"?")}
@@ -2774,7 +2777,7 @@ function avEditor(){
   const up=h("input",{type:"file",accept:"image/*",style:"display:none",onchange:async e=>{const f=e.target.files[0];if(!f)return;try{av={img:await avResize(f)};draw()}catch(x){toast("⚠️ "+L("Could not read that picture","تعذر قراءة الصورة"))}}});
   const ov=dlg([h("h2",{},"🖼 "+L("My picture","صورتي")),prev,
     h("div",{class:"small muted"},L("Animated picture (pick one):","صورة متحركة (اختر واحدة):")),emo,col,an,
-    h("div",{class:"row",style:"flex-wrap:wrap"},h("button",{class:"btn",onclick:()=>avCamera(u=>{av={img:u};draw()})},"📸 "+L("Take a photo","التقط صورة")),h("button",{class:"btn",onclick:()=>up.click()},"📷 "+L("Upload a photo","ارفع صورة")),up,h("button",{class:"btn g",onclick:()=>{av=null;ls("zt-av","");draw();prev.replaceChildren(avEl(null,ls("zt-name"),84))}},L("Remove","إزالة"))),
+    h("div",{class:"row",style:"flex-wrap:wrap"},h("button",{class:"btn",onclick:()=>avCamera(u=>{av={img:u};draw()})},"📸 "+L("Take a photo","التقط صورة")),h("button",{class:"btn",onclick:()=>avDraw(a=>{av=a;draw()})},"✏️ "+L("Draw a moving picture","ارسم صورة متحركة")),h("button",{class:"btn",onclick:()=>up.click()},"📷 "+L("Upload a photo","ارفع صورة")),up,h("button",{class:"btn g",onclick:()=>{av=null;ls("zt-av","");draw();prev.replaceChildren(avEl(null,ls("zt-name"),84))}},L("Remove","إزالة"))),
     h("div",{class:"small muted"},L("Your picture is shown only if “Show this device to others” is ON.","تظهر صورتك فقط إذا كان «إظهار هذا الجهاز للآخرين» مفعلاً.")),
     h("div",{class:"row"},h("button",{class:"btn ok",onclick:()=>{if(av)ls("zt-av",JSON.stringify(av));ov.remove();devReg();toast("✔")}},L("Save","حفظ")),h("button",{class:"btn g",onclick:()=>ov.remove()},L("Cancel","إلغاء")))],400)}
 async function devMapLoad(){try{(await devAll()).forEach(d=>{if(d.k==="dev")DEVMAP[d.num]=d.av||null})}catch(e){}}
@@ -2794,7 +2797,7 @@ async function sgOpen(){
   const shareBtn=h("button",{class:"btn sm"});const drawShare=()=>{const on=ls("zt-devloc")==="1";shareBtn.className="btn sm "+(on?"ok":"g");shareBtn.textContent=on?"✔ ON":"OFF"};drawShare();
   shareBtn.onclick=()=>{ls("zt-devloc",ls("zt-devloc")==="1"?"0":"1");drawShare();devReg();toast("✔")};
   const nb=h("button",{class:"btn sm",onclick:async()=>{try{const r=await Notification.requestPermission();rows.not.set(r==="granted"?"✅ "+L("Allowed","مسموح"):r==="denied"?"❌ "+L("Blocked in browser settings","محظور من إعدادات المتصفح"):"⚠️ "+L("Not asked yet","لم يُطلب بعد"))}catch(e){toast("⚠️ "+L("Not supported here","غير مدعوم هنا"))}}},"🔔 "+L("Allow notifications","اسمح بالإشعارات"));
-  const ov=dlg([h("h2",{},"📡 "+L("Signals","الإشارات")),
+  const ov=dlg([h("h2",{},ICG("sg")+" "+L("Signals","الإشارات")),
     row("gps",L("GPS (satellites)","GPS (الأقمار الصناعية)")),row("net",L("Internet connection","اتصال الإنترنت")),row("lat",L("Speed to Talk server","سرعة الاتصال بخادم Talk")),row("not",L("Notifications (✋ hand, class alerts)","الإشعارات (✋ رفع اليد، تنبيهات الصف)")),
     h("div",{class:"row",style:"flex-wrap:wrap;gap:6px"},nb,h("span",{class:"small"},L("Share my location with the teacher only: ","مشاركة موقعي مع المعلم فقط: ")),shareBtn),
     isM?h("h3",{},"🗺 "+L("Members who share location","الأعضاء الذين يشاركون الموقع")):null,isM?mapBox:null,
@@ -2868,6 +2871,88 @@ function bmApply(){
 function bmKick(){clearTimeout(BMT);if(!BMA()||BM==="hidden")return;BMT=setTimeout(()=>{if(!$("#bar")||$(".menu")||$(".ov"))return bmKick();BMH=true;bmApply()},4000)}
 document.addEventListener("pointerdown",e=>{if(!$("#bar"))return;if(e.target.closest("#bmfab"))return;if(BMH){BMH=false;bmApply()}bmKick()},true);
 {const _c=controls;controls=function(){_c();bmApply()}}
+/* ===== v96 icon sets, My intro (photo/drawing/words/voice), caller cards ===== */
+const ICS={1:{nb:["🔗","#2563eb"],sg:["🛰️","#d97706"]},2:{nb:["📶","#16a34a"],sg:["🛰️","#7c3aed"]},3:{nb:["🤝","#ea580c"],sg:["🌍","#0d9488"]}};
+const icSet=()=>ICS[ls("zt-icons")]?ls("zt-icons"):"2";
+function ICG(k){return ICS[icSet()][k][0]}
+setInterval(()=>{const S=ICS[icSet()];[["nbfab","nb"],["sgfab","sg"]].forEach(([id,k])=>{const e=$("#"+id);if(e&&e.textContent!==S[k][0]){e.textContent=S[k][0];e.style.background=S[k][1]}else if(e&&e.style.background!==S[k][1]&&!e.style.background.includes("rgb"))e.style.background=S[k][1]})},900);
+const cardOn=l=>(ls("zt-card")==null?"xyz":ls("zt-card")).includes(l);
+const isMst=()=>{try{return !!(MASTER_ED&&msIsMaster())}catch(e){return false}};
+const myIntro=()=>{try{return JSON.parse(ls("zt-intro")||"null")}catch(e){return null}};
+const introShow=()=>{const v=ls("zt-intro-show");return v==null?isMst():v==="1"};
+const DEVINTRO={};
+{const _d=devAll;devAll=async function(){const r=await _d();r.forEach(d=>{if(d&&d.k==="dev")DEVINTRO[d.num]={i:d.intro||null,iv:d.iv===true,av:d.av||null,loc:d.loc||null,seen:d.seen||0}});return r}}
+function introVis(num){const x=DEVINTRO[num];if(!x)return null;const has=x.i&&(x.i.w||x.i.v||x.i.p);if(!(has||(x.av&&(x.av.img||x.av.fr))))return null;if(!x.iv&&!isMst())return null;return x}
+async function introGet(num){if(!num)return null;if(!DEVINTRO[num]){try{const d=await Promise.race([acGet("tk_dev_"+num),new Promise(r=>setTimeout(()=>r(null),1500))]);if(d&&d.k==="dev")DEVINTRO[num]={i:d.intro||null,iv:d.iv===true,av:d.av||null,loc:d.loc||null,seen:d.seen||0}}catch(e){}}return introVis(num)}
+let INAUD=null;
+function introPlay(v,btn){try{if(INAUD){INAUD.pause();INAUD=null}INAUD=new Audio(v);INAUD.onended=()=>{if(btn)btn.textContent=btn.dataset.t};if(btn){btn.dataset.t=btn.dataset.t||btn.textContent;btn.textContent="🔊 …"}INAUD.play().catch(()=>toast("⚠️ "+L("Could not play","تعذر التشغيل")))}catch(e){}}
+function introBox(x,name,sz){const i=x.i||{};
+  const box=h("div",{style:"display:flex;flex-direction:column;align-items:center;gap:6px;background:#0008;border-radius:14px;padding:10px;color:#fff;max-width:100%"});
+  box.append(h("div",{style:"border-radius:50%;padding:3px;background:#fff3"},avEl(x.av,name,sz||84)));
+  const b=[];if(Date.now()-(x.seen||0)<devSeenMs)b.push("🌍 "+L("Internet","إنترنت"));if(x.loc)b.push("🛰️ GPS");
+  if(b.length)box.append(h("div",{class:"small"},b.join("  ")));
+  if(i.p)box.append(h("div",{class:"small"},"📍 "+i.p));
+  if(i.w)box.append(h("div",{dir:"auto",style:"font-size:15px;text-align:center;line-height:1.4"},"✍ “"+i.w+"”"));
+  if(i.v){const pb=h("button",{class:"btn sm",style:"background:#7c4dff;color:#fff"},"▶ 🎤 "+L("Hear me","اسمعني"));pb.dataset.t=pb.textContent;pb.onclick=()=>introPlay(i.v,pb);box.append(pb)}
+  return box}
+async function introRing(after,num,name){
+  if(!num||!after)return;const x=await introGet(num);if(!x)return;
+  if(cardOn("x")&&after.isConnected){const bx=introBox(x,name,96);bx.style.margin="6px auto";after.after(bx)}
+  if(cardOn("y")){const i=x.i||{};const ban=h("div",{id:"inban",style:"position:fixed;left:8px;right:8px;top:8px;z-index:100002;background:#14234ff2;color:#fff;border-radius:14px;padding:8px 10px;display:flex;gap:10px;align-items:center;box-shadow:0 4px 18px #000a"},
+      avEl(x.av,name,46),h("div",{style:"flex:1;font-size:13px;min-width:0"},h("b",{},(name||"?")+" · "+L("calling…","يتصل…")),h("div",{dir:"auto",style:"overflow:hidden;text-overflow:ellipsis;white-space:nowrap"},(i.w?"✍ "+i.w:"")+(i.p?"  📍 "+i.p:"")),h("div",{},"🌍"+(x.loc?" 🛰️":""))),
+      i.v?h("button",{class:"btn sm",style:"background:#7c4dff;color:#fff",onclick:e=>introPlay(i.v,e.target)},"▶"):null);
+    $("#inban")&&$("#inban").remove();document.body.append(ban);const iv=setInterval(()=>{if(!$("#inov")&&!$("#raov")){ban.remove();clearInterval(iv)}},600)}}
+function zTag(num,name){if(!cardOn("z"))return null;const x=introVis(num);if(!x)return null;const i=x.i||{};
+  const c=(i.w?"✍":"")+(i.v?"🎤":"")+((x.av&&(x.av.img||x.av.fr))?"🖼":"");if(!c)return null;
+  return h("span",{style:"margin-inline-start:6px;background:#0007;border-radius:10px;padding:1px 7px;font-size:12px;cursor:pointer;white-space:nowrap",title:L("Tap to see","المس للعرض"),onclick:e=>{e.stopPropagation();const ov=dlg([h("h2",{},name||"?"),introBox(x,name,110),h("button",{class:"btn g",onclick:()=>{if(INAUD){INAUD.pause()}ov.remove()}},L("Close","إغلاق"))],360)}},c)}
+function avDraw(done){
+  const W=144,frames=[];let pen="#111827",dirty=false,drawing=false;
+  const cv=h("canvas",{width:W,height:W,style:"width:216px;height:216px;border-radius:12px;background:#fff;touch-action:none;align-self:center;border:2px solid #fff"});const x=cv.getContext("2d");
+  const clr=()=>{x.fillStyle="#fff";x.fillRect(0,0,W,W);dirty=false};clr();x.lineCap="round";x.lineJoin="round";x.lineWidth=7;
+  const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*W/r.height]};
+  cv.onpointerdown=e=>{drawing=true;cv.setPointerCapture(e.pointerId);const[a,b]=pt(e);x.strokeStyle=pen;x.beginPath();x.moveTo(a,b);x.lineTo(a+.1,b+.1);x.stroke();dirty=true};
+  cv.onpointermove=e=>{if(!drawing)return;const[a,b]=pt(e);x.lineTo(a,b);x.stroke()};cv.onpointerup=cv.onpointercancel=()=>{drawing=false};
+  const strip=h("div",{class:"row",style:"gap:4px;min-height:44px"});
+  const snap=()=>{const c=document.createElement("canvas");c.width=c.height=72;c.getContext("2d").drawImage(cv,0,0,72,72);return c.toDataURL("image/jpeg",.6)};
+  const drawStrip=()=>{strip.replaceChildren(...frames.map((f,i)=>h("img",{src:f,style:"width:40px;height:40px;border-radius:6px;border:1px solid #fff",onclick:()=>{frames.splice(i,1);drawStrip()},title:L("Tap to delete","المس للحذف")})))};
+  const cols=["#111827","#ef4444","#f97316","#22c55e","#3b82f6","#8b5cf6"];
+  const pal=h("div",{class:"row",style:"gap:6px;justify-content:center"},cols.map(c=>h("button",{style:"width:28px;height:28px;border-radius:50%;border:2px solid #fff;background:"+c,onclick:()=>{pen=c}})));
+  const ov=dlg([h("h2",{},"✏️ "+L("Draw a moving picture","ارسم صورة متحركة")),h("div",{class:"small muted"},L("Draw, press “Add frame”, draw the next picture (up to 4). They play one after another.","ارسم ثم اضغط «أضف إطاراً» ثم ارسم الصورة التالية (حتى 4). تُعرض واحدة تلو الأخرى.")),cv,pal,strip,
+    h("div",{class:"row",style:"flex-wrap:wrap"},h("button",{class:"btn sm",onclick:()=>{if(frames.length>=4){toast(L("Maximum 4 frames","الحد 4 إطارات"));return}if(!dirty)return;frames.push(snap());clr();drawStrip()}},"➕ "+L("Add frame","أضف إطاراً")),h("button",{class:"btn g sm",onclick:clr},"🧽 "+L("Clear","مسح"))),
+    h("div",{class:"row"},h("button",{class:"btn ok",onclick:()=>{if(dirty&&frames.length<4)frames.push(snap());if(!frames.length){toast(L("Draw something first","ارسم شيئاً أولاً"));return}ov.remove();done({fr:frames.slice(),ms:350})}},L("Use this","استخدم"))  ,h("button",{class:"btn g",onclick:()=>ov.remove()},L("Cancel","إلغاء")))],340)}
+async function introRecord(done){
+  if(!window.MediaRecorder||!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){toast("⚠️ "+L("Recording is not supported in this browser","التسجيل غير مدعوم في هذا المتصفح"),5000);return}
+  let st;try{st=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){toast("⚠️ "+L("Microphone blocked. Allow it with the 🔒 in the address bar.","الميكروفون محظور. اسمح به من 🔒 في شريط العنوان."),6000);return}
+  const mt=["audio/webm;codecs=opus","audio/mp4","audio/webm"].find(m=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m))||"";
+  const rec=new MediaRecorder(st,mt?{mimeType:mt,audioBitsPerSecond:16000}:{audioBitsPerSecond:16000});const ch=[];rec.ondataavailable=e=>e.data&&e.data.size&&ch.push(e.data);
+  const lab=h("div",{style:"font-size:28px;font-weight:800;text-align:center"},"🔴 5");let n=5;
+  const ov=dlg([h("h2",{},"🎤 "+L("Say your name and hello","قل اسمك ومرحباً")),lab,h("button",{class:"btn",onclick:()=>rec.state!=="inactive"&&rec.stop()},"⏹ "+L("Stop","إيقاف"))],320);
+  const iv=setInterval(()=>{n--;lab.textContent="🔴 "+Math.max(n,0);if(n<=0)rec.state!=="inactive"&&rec.stop()},1000);
+  rec.onstop=()=>{clearInterval(iv);st.getTracks().forEach(t=>t.stop());ov.remove();const b=new Blob(ch,{type:rec.mimeType||mt||"audio/webm"});const r=new FileReader();r.onload=()=>{const u=r.result;if(u.length>70000){toast("⚠️ "+L("Too long, try again","طويل جداً، حاول مجدداً"));return}done(u)};r.readAsDataURL(b)};
+  rec.start()}
+function introEditor(){
+  const cur=myIntro()||{};let v=cur.v||"";
+  const w=h("input",{class:"inp",dir:"auto",maxlength:80,placeholder:L("A few words about me (Arabic or English)","كلمات عني (عربي أو إنجليزي)"),value:cur.w||""});
+  const p=h("input",{class:"inp",dir:"auto",maxlength:30,placeholder:L("My place, e.g. Zayed City","مكاني، مثلاً مدينة زايد"),value:cur.p||""});
+  const vs=h("div",{class:"row",style:"flex-wrap:wrap;gap:6px"});
+  const drawV=()=>{vs.replaceChildren(h("button",{class:"btn sm",onclick:()=>introRecord(u=>{v=u;drawV()})},"🎤 "+(v?L("Record again","سجّل مجدداً"):L("Record my voice (5 s)","سجّل صوتي (5 ث)"))),v?h("button",{class:"btn ok sm",onclick:e=>introPlay(v,e.target)},"▶ "+L("Play","تشغيل")):null,v?h("button",{class:"btn g sm",onclick:()=>{v="";drawV()}},"🗑"):null)};drawV();
+  const sh=h("button",{class:"btn sm"});let on=introShow();const dsh=()=>{sh.className="btn sm "+(on?"ok":"g");sh.textContent=on?"✔ ON":"OFF"};dsh();sh.onclick=()=>{on=!on;dsh()};
+  const pv=h("span",{},avEl(myAv(),ls("zt-name"),48));
+  const ov=dlg([h("h2",{},"🪪 "+L("My intro","تعريفي")),
+    h("div",{class:"row",style:"gap:10px"},pv,h("button",{class:"btn sm",onclick:()=>{avEditor()}},"🖼 "+L("Photo / emoji / drawing","صورة / رمز / رسم"))),w,p,vs,
+    h("div",{class:"row",style:"justify-content:space-between"},h("span",{class:"small"},"👁 "+L("Show my intro to the class","أظهر تعريفي للصف")),sh),
+    h("div",{class:"small muted"},L("The teacher can always see it. Do not write your phone, address or school secrets here.","المعلم يراه دائماً. لا تكتب هاتفك أو عنوانك أو أسراراً هنا.")),
+    h("div",{class:"row"},h("button",{class:"btn ok",onclick:()=>{const o={w:w.value.trim().slice(0,80),p:p.value.trim().slice(0,30),v};ls("zt-intro",JSON.stringify(o));ls("zt-intro-show",on?"1":"0");ov.remove();devReg();toast("✔ "+L("Saved","تم الحفظ"))}},L("Save","حفظ")),h("button",{class:"btn g",onclick:()=>ov.remove()},L("Cancel","إلغاء")))],400)}
+function introSection(){return h("div",{class:"row",style:"gap:6px;flex-wrap:wrap"},h("button",{class:"btn sm ok",id:"intrbtn",onclick:introEditor},"🪪 "+L("My intro: photo, drawing, words, voice","تعريفي: صورة، رسم، كلمات، صوت")))}
+function lookSection(){
+  const box=h("div",{class:"col",style:"gap:6px;border-top:1px solid #fff2;padding-top:6px"});
+  const draw=()=>{const cur=icSet();
+    box.replaceChildren(h("div",{class:"small"},"🎨 "+L("Choose my look","اختر شكلي")),
+      h("div",{class:"small muted"},L("Side buttons (Nearby + Signals):","الأزرار الجانبية (قريب + الإشارات):")),
+      h("div",{class:"row",style:"gap:6px;flex-wrap:wrap"},["1","2","3"].map(k=>h("button",{class:"btn sm "+(cur===k?"ok":"g"),onclick:()=>{ls("zt-icons",k);draw()}},L("Set ","طقم ")+k+": "+ICS[k].nb[0]+" "+ICS[k].sg[0]))),
+      h("div",{class:"small muted"},L("Who is calling (can use all):","من يتصل (يمكن استخدام الكل):")),
+      h("div",{class:"row",style:"gap:6px;flex-wrap:wrap"},[["x",L("X Full card","X بطاقة كاملة")],["y",L("Y Top banner","Y شريط علوي")],["z",L("Z Icons by name","Z رموز بجانب الاسم")]].map(([l,n])=>h("button",{class:"btn sm "+(cardOn(l)?"ok":"g"),onclick:()=>{let c=ls("zt-card")==null?"xyz":ls("zt-card");c=c.includes(l)?c.replace(l,""):c+l;ls("zt-card",c);draw()}},(cardOn(l)?"✔ ":"")+n))))};
+  draw();return box}
 </script>
 </body>
 </html>
