@@ -493,10 +493,14 @@ const initials=n=>(n||"?").trim().split(/\s+/).slice(0,2).map(w=>w[0]).join("").
 
 /* ============ media ============ */
 const QV={low:{w:320,h:180,f:15},std:{w:640,h:360,f:24},hd:{w:1280,h:720,f:30}};
-async function gum(c){try{return await navigator.mediaDevices.getUserMedia(c)}catch(e){return null}}
+let GUMERR="";
+async function gum(c){try{GUMERR="";return await navigator.mediaDevices.getUserMedia(c)}catch(e){GUMERR=(e&&e.name)||"error";return null}}
 let LOCKLOW=ls("zt-lowlock")==="1",LOW=!!LOCKLOW,NETBAD=0,NETLVL="good";
 let CAMFACE="user";
-async function getVideo(){const q=LOW?{w:160,h:90,f:8}:QV[QUAL];const base={width:{ideal:q.w},height:{ideal:q.h},frameRate:{ideal:q.f}};let s=null;if(DEV.cam)s=await gum({video:{...base,deviceId:{exact:DEV.cam}}});if(!s&&CAMFACE!=="user")s=await gum({video:{...base,facingMode:{ideal:CAMFACE}}});if(!s)s=await gum({video:base});return s&&s.getVideoTracks()[0]||null}
+async function getVideo(){const q=LOW?{w:160,h:90,f:8}:QV[QUAL];const base={width:{ideal:q.w},height:{ideal:q.h},frameRate:{ideal:q.f}};let s=null;if(DEV.cam)s=await gum({video:{...base,deviceId:{exact:DEV.cam}}});if(!s&&CAMFACE!=="user")s=await gum({video:{...base,facingMode:{ideal:CAMFACE}}});if(!s)s=await gum({video:base});
+  if(!s)s=await gum({video:{width:{ideal:320},height:{ideal:240}}});if(!s)s=await gum({video:true});
+  if(!s){try{const ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="videoinput"&&d.deviceId);for(const d of ds){s=await gum({video:{deviceId:{exact:d.deviceId}}});if(s)break}}catch(e){}}
+  if(!s)camWhy();return s&&s.getVideoTracks()[0]||null}
 let AQ=ls("zt-aq")||"high";const AQB={std:32000,high:64000,studio:128000,music:128000};
 function audioBase(){const m=AQ==="music",st=AQ==="studio";return{echoCancellation:!m,noiseSuppression:!(m||st),autoGainControl:!(m||st),channelCount:{ideal:m?2:1},sampleRate:{ideal:48000},sampleSize:{ideal:16},latency:{ideal:.02}}}
 function opusTune(sdp){const m=sdp.match(/a=rtpmap:(\d+) opus\/48000/);if(!m)return sdp;const pt=m[1],st=AQ==="music"?1:0;
@@ -1053,6 +1057,8 @@ function moreMenu(){
     h("button",{onclick:()=>{mm.remove();REC?stopRec():startRec()}},REC?"⏹ "+t("stopRec"):"⏺ "+t("record")),
     isHost()?h("button",{onclick:()=>{mm.remove();pollForm()}},"📊 "+t("poll")):null,
     h("button",{onclick:()=>{mm.remove();kpOpen()}},"⌨️ "+L("Keypad","لوحة الأرقام")),
+    h("button",{onclick:()=>{mm.remove();camReset(true)}},"📷 "+L("Fix my camera","أصلح كاميرتي")),
+    h("button",{onclick:()=>{mm.remove();schDialog()}},"📅 "+L("Schedule a meeting","جدولة اجتماع")),
     isHost()?h("button",{onclick:()=>{mm.remove();jlDialog()}},"🔗 "+L("Join link & admit","رابط الانضمام والقبول")):null,
     isHost()?h("button",{onclick:()=>{mm.remove();annDialog()}},"📣 "+L("Announce my meeting","أعلن اجتماعي")+(annOpts().on?" ✔":"")):null,
     isHost()?h("button",{onclick:()=>{mm.remove();permUI()}},"🔐 "+t("perms")):null,
@@ -2114,7 +2120,7 @@ SC.arab={n:["Burj Al Arab sunset","برج العرب عند الغروب"],ac:"#
 const SCK=Object.keys(SC);
 
 /* ===== v83 update button + new-version notice ===== */
-const APPV="107";
+const APPV="108";
 async function updateNow(){
   toast("🔄 "+L("Getting the latest version…","جارٍ جلب أحدث نسخة…"),5000);
   try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update().catch(()=>{})))}catch(e){}
@@ -2540,7 +2546,7 @@ function raRows(){return dirRows().filter(r=>r.num)}
 async function raStart(picked){
   let rows=picked&&picked.length?picked.filter(r=>r.num):raRows();
   let ms=[];if(typeof MASTER_ED!=="undefined"&&MASTER_ED&&msIsMaster()){try{ms=(await msMembers()).filter(m=>m.st==="ok"&&(m.num||(m.nums||[]).length))}catch(e){}}
-  const msg=h("input",{class:"inp",value:L("Class is live now! Please join.","الحصة بدأت الآن! يرجى الانضمام."),maxlength:80});
+  const msg=h("input",{class:"inp",value:window.__raText||L("Class is live now! Please join.","الحصة بدأت الآن! يرجى الانضمام."),maxlength:80});
   const snd=h("select",{class:"inp"},TONES.filter(x=>x!=="none"&&x!=="custom").map(x=>h("option",{value:x,selected:x==="classic"},t("tones")[x])));
   const pal=h("select",{class:"inp"},[["rainbow",L("Rainbow","ألوان قوس قزح")],["fire",L("Fire (red-orange)","نار")],["ocean",L("Ocean (blue-green)","محيط")],["siren",L("Siren (red-blue)","صفارة")]].map(([v,l])=>h("option",{value:v},l)));
   const at=h("input",{class:"inp",type:"time"});const alsoB=h("input",{type:"checkbox",checked:pbOk()}),alsoD=h("input",{type:"checkbox",checked:dcHook()}),alsoN=h("input",{type:"checkbox",checked:true}),chN=h("span",{},""),alsoP=h("input",{type:"checkbox",checked:true}),alsoT=h("input",{type:"checkbox",checked:true}),devCb=h("input",{type:"checkbox"});const chP=h("span",{},""),chT=h("span",{},""),chD=h("span",{},"");let DEVL=[];const useMs=h("input",{type:"checkbox",checked:ms.length>0});
@@ -2987,7 +2993,7 @@ function dcSetup(){
       h("button",{class:"btn sm",onclick:async e=>{const v=i.value.trim();ls("zt-discord",v);e.target.textContent="…";const ok=await dcPost({text:L("Test message from Talk","رسالة تجريبية من Talk")});e.target.textContent="🔔 "+L("Send test","إرسال تجربة");toast(ok?"✔ "+L("Sent. Look in Discord.","أُرسل. انظر في ديسكورد."):"⚠️ "+L("Not sent. Check the link.","لم يُرسل. افحص الرابط."),5000)}},"🔔 "+L("Send test","إرسال تجربة")),
       h("button",{class:"btn g",onclick:()=>{ls("zt-discord","");ov.remove()}},L("Remove","حذف")),h("button",{class:"btn g",onclick:()=>ov.remove()},L("Close","إغلاق")))],420)}
 function lookDialog(){const ov=dlg([h("h2",{},"🎨 "+L("My look","شكلي")),joinSection(),pbmSection(),frameSection(),lookSection(),introSection(),
-  h("div",{class:"row",style:"gap:6px"},h("button",{class:"btn sm",onclick:dcSetup},"💬 Discord "+L("link","رابط")),h("button",{class:"btn sm",onclick:pbSetup},"📨 Pushbullet"),h("button",{class:"btn sm",onclick:annDialog},"📣 "+L("Announce my meeting","أعلن اجتماعي")),h("button",{class:"btn sm",onclick:()=>{if(INMEET&&isHost())jlDialog();else toast(L("Start a meeting first, then open this from More","ابدأ اجتماعاً ثم افتحه من «المزيد»"),4000)}},"🔗 "+L("Join link","رابط الانضمام")),h("button",{class:"btn sm",onclick:kpOpen},"⌨️ "+L("Keypad","لوحة الأرقام"))),h("button",{class:"btn g",onclick:()=>ov.remove()},L("Close","إغلاق"))],400)}
+  h("div",{class:"row",style:"gap:6px"},h("button",{class:"btn sm",onclick:dcSetup},"💬 Discord "+L("link","رابط")),h("button",{class:"btn sm",onclick:pbSetup},"📨 Pushbullet"),h("button",{class:"btn sm",onclick:annDialog},"📣 "+L("Announce my meeting","أعلن اجتماعي")),h("button",{class:"btn sm",onclick:()=>{if(INMEET&&isHost())jlDialog();else toast(L("Start a meeting first, then open this from More","ابدأ اجتماعاً ثم افتحه من «المزيد»"),4000)}},"🔗 "+L("Join link","رابط الانضمام")),h("button",{class:"btn sm",onclick:kpOpen},"⌨️ "+L("Keypad","لوحة الأرقام")),h("button",{class:"btn sm",onclick:schDialog},"📅 "+L("Schedule","جدولة"))),h("button",{class:"btn g",onclick:()=>ov.remove()},L("Close","إغلاق"))],400)}
 function lkFab(){if($("#lkfab"))return;document.body.append(h("button",{id:"lkfab",title:L("My look: icons, caller cards, my intro","شكلي: الرموز وبطاقات المتصل وتعريفي"),style:"position:fixed;left:8px;top:588px;width:40px;height:40px;border-radius:50%;border:0;background:#db2777;color:#fff;font-size:20px;z-index:45;box-shadow:0 2px 10px #0006;cursor:pointer",onclick:lookDialog},"🎨"))}
 setInterval(()=>{lkFab();const e=$("#lkfab");if(e){dockify(e,"lkfab");e.style.display=dockShown()?"":"none"}},1200);
 /* ===== v99 device frames / layouts ===== */
@@ -3176,7 +3182,8 @@ async function admitGate(code,n){
   try{await liveFetch()}catch(e){}
   let x=(typeof LIVE!=="undefined"?LIVE:[]).find(l=>l.room===code);
   if(!x&&JOIN_ED){
-    let stop=false;const ov=dlg([h("h2",{},"⏳ "+L("Waiting for the presenter to start…","بانتظار المقدّم ليبدأ…")),h("div",{class:"small muted"},L("This link only joins a meeting. You will enter as soon as it starts.","هذا الرابط للانضمام فقط. ستدخل فور بدء الاجتماع.")),h("button",{class:"btn g",onclick:()=>{stop=true;ov.remove()}},L("Cancel","إلغاء"))],340);
+    let stop=false;const si=h("div",{class:"small",style:"color:#fbbf24"});acGet("tk_sch_"+code).then(d=>{if(d&&d.start)si.textContent="📅 "+(d.title||"")+" · "+new Date(d.start).toLocaleString()+(d.place?" · 📍 "+d.place:"")}).catch(()=>{});
+    const ov=dlg([h("h2",{},"⏳ "+L("Waiting for the presenter to start…","بانتظار المقدّم ليبدأ…")),si,h("div",{class:"small muted"},L("This link only joins a meeting. You will enter as soon as it starts.","هذا الرابط للانضمام فقط. ستدخل فور بدء الاجتماع.")),h("button",{class:"btn g",onclick:()=>{stop=true;ov.remove()}},L("Cancel","إلغاء"))],340);
     for(let i=0;i<150&&!stop;i++){await new Promise(r=>setTimeout(r,4000));if(stop)break;try{await liveFetch()}catch(e){}x=LIVE.find(l=>l.room===code);if(x)break}
     ov.remove();if(!x)return false}
   if(!x||!x.adm)return true;
@@ -3223,6 +3230,76 @@ function jlDialog(){
     h("div",{class:"small muted"},L("Waiting people appear in a box at the right with ✅ Accept / ❌ Reject. People you ring from your list enter directly.","يظهر المنتظرون في مربع على اليمين مع ✅ قبول / ❌ رفض. من ترنّ عليهم من قائمتك يدخلون مباشرة.")),
     h("button",{class:"btn g",onclick:()=>ov.remove()},L("Close","إغلاق"))],400)}
 if(JOIN_ED&&/^[A-Za-z0-9]{4,12}$/.test(Q.get("room")||"")){setTimeout(()=>{if(!INMEET&&!JOINING&&ls("zt-name")&&!$(".ov")){const b=$("#app")&&[...document.querySelectorAll("#app button")].find(x=>x.classList.contains("ok")&&/join|انضم/i.test(x.textContent));b&&b.click()}},1500)}
+/* ===== v108 camera doctor + scheduled meetings + calendar ===== */
+function camWhy(){const n=GUMERR;if(!n)return;
+  const m={NotAllowedError:["Camera is blocked. Tap the 🔒 beside the address, choose Allow for Camera, then press 📷 Fix my camera.","الكاميرا محظورة. المس 🔒 بجانب العنوان واسمح بالكاميرا ثم اضغط «أصلح كاميرتي»."],
+    NotFoundError:["No camera was found on this device.","لم يتم العثور على كاميرا في هذا الجهاز."],
+    NotReadableError:["Another app or tab is using the camera. Close it, then press 📷 Fix my camera.","تطبيق أو تبويب آخر يستخدم الكاميرا. أغلقه ثم اضغط «أصلح كاميرتي»."],
+    OverconstrainedError:["This camera does not support the requested quality. Try 📶 low data.","الكاميرا لا تدعم الجودة المطلوبة. جرّب توفير البيانات."]}[n]||["Camera could not start ("+n+").","تعذر تشغيل الكاميرا ("+n+")."];
+  toast("📷 "+L(m[0],m[1]),9000)}
+let CAMFIXING=false;
+async function camReset(manual){
+  if(CAMFIXING)return;CAMFIXING=true;
+  try{if(LOC.video){try{LOC.video.stop()}catch(e){}LOC.video=null}
+    const v=await getVideo();
+    if(v){LOC.video=v;me.cam=true;pushTracks();try{watchLocal()}catch(e){}try{stateOut()}catch(e){}try{ui()}catch(e){}if(manual)toast("✔ "+L("Camera restarted","أُعيد تشغيل الكاميرا"),3000)}
+    else{me.cam=false;try{ui()}catch(e){}}}
+  finally{CAMFIXING=false}}
+/* auto-fix: after joining, if my camera should be on but the track is dead or muted, restart once */
+setInterval(()=>{if(!INMEET||!me.cam||!LOC.video||CAMFIXING||LOW)return;const t=LOC.video;
+  if(t.readyState==="ended"||(t.muted&&(t.__m=(t.__m||0)+1)>3)){t.__m=0;camReset(false)}else if(!t.muted)t.__m=0},4000);
+/* ---- scheduled meetings ---- */
+const schList=()=>{try{return JSON.parse(ls("zt-sched")||"[]")}catch(e){return[]}};
+const schSave=a=>ls("zt-sched",JSON.stringify(a.slice(-30)));
+const utc=ms=>new Date(ms).toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,"");
+const schLink=x=>location.origin+location.pathname+"?room="+x.room+"&join=1";
+const schText=x=>"📅 "+(x.title||"Talk")+"\n🕒 "+new Date(x.start).toLocaleString([],{weekday:"long",year:"numeric",month:"long",day:"numeric",hour:"2-digit",minute:"2-digit"})+(x.place?"\n📍 "+x.place:"")+(x.notes?"\n📝 "+x.notes:"")+"\n🔗 "+schLink(x);
+function calGoogle(x){return "https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent(x.title||"Talk meeting")+"&dates="+utc(x.start)+"/"+utc(x.start+x.dur*60000)+"&details="+encodeURIComponent((x.notes?x.notes+"\n":"")+"Join: "+schLink(x))+"&location="+encodeURIComponent(x.place||schLink(x))}
+function calOutlook(x){return "https://outlook.live.com/calendar/0/deeplink/compose?path=%2Fcalendar%2Faction%2Fcompose&rru=addevent&subject="+encodeURIComponent(x.title||"Talk meeting")+"&startdt="+encodeURIComponent(new Date(x.start).toISOString())+"&enddt="+encodeURIComponent(new Date(x.start+x.dur*60000).toISOString())+"&body="+encodeURIComponent((x.notes?x.notes+"\n":"")+"Join: "+schLink(x))+"&location="+encodeURIComponent(x.place||"")}
+function calICS(x){const e=v=>String(v||"").replace(/\\/g,"\\\\").replace(/\n/g,"\\n").replace(/,/g,"\\,").replace(/;/g,"\\;");
+  const L2=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Talk//Zayed English Lab//EN","CALSCALE:GREGORIAN","METHOD:PUBLISH","BEGIN:VEVENT","UID:"+x.room+"-"+x.start+"@talk","DTSTAMP:"+utc(Date.now()),"DTSTART:"+utc(x.start),"DTEND:"+utc(x.start+x.dur*60000),"SUMMARY:"+e(x.title||"Talk meeting"),"DESCRIPTION:"+e((x.notes?x.notes+"\n":"")+"Join: "+schLink(x)),"LOCATION:"+e(x.place||""),"URL:"+schLink(x),"BEGIN:VALARM","TRIGGER:-PT10M","ACTION:DISPLAY","DESCRIPTION:Talk meeting starts in 10 minutes","END:VALARM","END:VEVENT","END:VCALENDAR"];
+  const blob=new Blob([L2.join("\r\n")],{type:"text/calendar;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="talk-meeting-"+x.room+".ics";document.body.append(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(a.href)},1500)}
+function schCard(x,onChange){
+  const past=x.start+x.dur*60000<Date.now();
+  return h("div",{style:"background:#0b1220;border:1px solid #fff3;border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px"+(past?";opacity:.55":"")},
+    h("div",{style:"font-weight:800"},"📅 "+(x.title||"Talk meeting")+" · "+x.room),
+    h("div",{class:"small"},"🕒 "+new Date(x.start).toLocaleString([],{weekday:"short",month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"})+" · "+x.dur+" min"+(x.place?" · 📍 "+x.place:"")),
+    h("div",{class:"row",style:"flex-wrap:wrap;gap:6px"},
+      h("button",{class:"btn ok sm",onclick:()=>{const n=ls("zt-name");if(!n){toast(t("name"));return}me.name=n;document.querySelectorAll(".ov").forEach(o=>o.remove());if(INMEET){toast(L("Leave the current meeting first","غادر الاجتماع الحالي أولاً"));return}enter(x.room,true)}},"▶ "+L("Start now","ابدأ الآن")),
+      h("a",{class:"btn sm",style:"text-decoration:none",target:"_blank",rel:"noopener",href:calGoogle(x)},"Google"),
+      h("a",{class:"btn sm",style:"text-decoration:none",target:"_blank",rel:"noopener",href:calOutlook(x)},"Outlook"),
+      h("button",{class:"btn sm",onclick:()=>calICS(x),title:"Apple / other"},"⬇ .ics"),
+      h("button",{class:"btn sm g",onclick:async()=>{try{await navigator.clipboard.writeText(schText(x));toast("✔ "+L("Copied","نُسخ"))}catch(e){toast(schLink(x),8000)}}},"📋"),
+      navigator.share?h("button",{class:"btn sm g",onclick:()=>navigator.share({title:x.title||"Talk",text:schText(x)}).catch(()=>{})},"📤"):null,
+      h("button",{class:"btn sm g",onclick:()=>{const v=dlg([h("h2",{},"📤 "+L("Send invite to my list","أرسل الدعوة إلى قائمتي")),dirView({call:list=>{v.remove();window.__raText="📅 "+(x.title||"Talk")+" · "+new Date(x.start).toLocaleString([],{weekday:"short",hour:"2-digit",minute:"2-digit",day:"numeric",month:"short"})+(x.place?" · "+x.place:"");raStart(list);setTimeout(()=>{window.__raText=""},1500)}}),h("button",{class:"btn g",onclick:()=>v.remove()},L("Close","إغلاق"))],420)}},"👥"),
+      h("button",{class:"btn r sm",onclick:()=>{schSave(schList().filter(y=>y.room!==x.room));try{acSet("tk_sch_"+x.room,{k:"sch",gone:true,room:x.room,ts:Date.now()})}catch(e){}onChange()}},"🗑")))}
+function schDialog(){
+  const box=h("div",{class:"col",style:"gap:6px"});
+  const pad=n=>String(n).padStart(2,"0");const d0=new Date(Date.now()+3600e3);d0.setMinutes(0,0,0);
+  const dv=d0.getFullYear()+"-"+pad(d0.getMonth()+1)+"-"+pad(d0.getDate())+"T"+pad(d0.getHours())+":00";
+  const title=h("input",{class:"inp",dir:"auto",maxlength:60,placeholder:L("Title, e.g. Grade 9 English","العنوان مثل: إنجليزي الصف التاسع")});
+  const when=h("input",{class:"inp",type:"datetime-local",value:dv});
+  const dur=h("select",{class:"inp"},[30,45,60,90,120].map(m=>h("option",{value:m,selected:m===45},m+" min")));
+  const place=h("input",{class:"inp",dir:"auto",maxlength:80,placeholder:L("Place (optional), e.g. Room 12 or Online","المكان (اختياري) مثل: غرفة 12 أو عن بعد")});
+  const notes=h("input",{class:"inp",dir:"auto",maxlength:120,placeholder:L("Notes (optional)","ملاحظات (اختياري)")});
+  const list=h("div",{class:"col",style:"gap:8px"});
+  const draw=()=>{const a=schList().sort((p,q)=>p.start-q.start);list.replaceChildren(...(a.length?a.map(x=>schCard(x,draw)):[h("div",{class:"small muted"},L("No scheduled meetings yet.","لا توجد اجتماعات مجدولة بعد."))]))};
+  const ov=dlg([h("h2",{},"📅 "+L("Schedule a meeting","جدولة اجتماع")),title,when,h("div",{class:"row"},h("span",{class:"small"},L("Length","المدة")),dur),place,notes,
+    h("button",{class:"btn ok",onclick:()=>{const st=new Date(when.value).getTime();if(!st||isNaN(st)){toast(L("Choose the date and time","اختر التاريخ والوقت"));return}
+      const x={room:newCode(),title:title.value.trim(),start:st,dur:+dur.value,place:place.value.trim(),notes:notes.value.trim(),hn:me.num,hname:ls("zt-name")||me.name||""};
+      const a=schList();a.push(x);schSave(a);try{acSet("tk_sch_"+x.room,{k:"sch",...x,ts:Date.now()})}catch(e){}title.value="";notes.value="";draw();toast("✔ "+L("Scheduled. Add it to your calendar below.","تمت الجدولة. أضفه إلى تقويمك أدناه."),5000)}},"➕ "+L("Create","إنشاء")),
+    h("div",{class:"small muted"},L("Each meeting gets its own join link. Google / Outlook open their calendar; “.ics” works with Apple and most calendars. A reminder shows here 10 minutes before the start.","لكل اجتماع رابط انضمام خاص. Google و Outlook يفتحان تقويمهما، وملف ‎.ics‎ يعمل مع Apple ومعظم التقاويم. يظهر تذكير هنا قبل 10 دقائق.")),
+    list,h("button",{class:"btn g",onclick:()=>ov.remove()},L("Close","إغلاق"))],440);
+  draw()}
+const SCHN={};
+function schTick(){if(INMEET)return;const now=Date.now();schList().forEach(x=>{const dt=x.start-now;if(dt<=10*60000&&dt>-5*60000&&!SCHN[x.room]){SCHN[x.room]=1;try{blip("join")}catch(e){}
+  const b=h("div",{style:"position:fixed;left:8px;right:8px;bottom:84px;z-index:99992;background:#14234ff2;color:#fff;border-radius:14px;padding:10px 12px;display:flex;gap:10px;align-items:center;border:2px solid #f59e0b;box-shadow:0 4px 18px #000a"},
+    h("div",{style:"flex:1;font-size:13px"},"⏰ "+(x.title||"Talk")+" · "+(dt>0?L("starts in ","يبدأ بعد ")+Math.max(1,Math.round(dt/60000))+" min":L("starting now","يبدأ الآن"))),
+    h("button",{class:"btn ok",onclick:()=>{const n=ls("zt-name");if(!n){toast(t("name"));return}me.name=n;b.remove();enter(x.room,true)}},"▶ "+L("Start","ابدأ")),h("button",{class:"btn g sm",onclick:()=>b.remove()},"✕"));document.body.append(b)}})}
+setInterval(schTick,30000);setTimeout(schTick,3000);
+function schFab(){let e=$("#schfab");if(INMEET||$("#kp")){e&&(e.style.display="none");return}
+  if(!e){e=h("button",{id:"schfab",title:L("Schedule a meeting","جدولة اجتماع"),style:"position:fixed;right:14px;bottom:84px;width:48px;height:48px;border-radius:50%;border:0;background:#f59e0b;color:#fff;font-size:22px;z-index:46;box-shadow:0 4px 14px #0008;cursor:pointer",onclick:schDialog},"📅");document.body.append(e)}e.style.display=""}
+setInterval(schFab,1400);
 </script>
 </body>
 </html>
