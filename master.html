@@ -426,7 +426,7 @@ function pBadge(){
   }
   b.textContent=LANG==="ar"?"المقدّم":"Presenter";
 }
-function liveWrite(force){if(!INMEET||!TR.fb||!isHost())return;if(!force&&Date.now()-LW<20000)return;LW=Date.now();try{TR.fs.collection("tmsg").doc("tk_live_"+me.num).set({k:"live",room:ROOM,n:peers().length+1,hn:me.num,hname:me.name,dev:me.dev,end:false,ts:NOW()}).catch(()=>{})}catch(e){}}
+function liveWrite(force){if(!INMEET||!TR.fb||!isHost())return;if(!force&&Date.now()-LW<20000)return;LW=Date.now();try{TR.fs.collection("tmsg").doc("tk_live_"+me.num).set({k:"live",room:ROOM,n:peers().length+1,hn:me.num,hname:me.name,dev:me.dev,end:false,ts:NOW(),...annExtra()}).catch(()=>{})}catch(e){}}
 function liveEnd(was){if(!was||!TR.fb)return;try{TR.fs.collection("tmsg").doc("tk_live_"+me.num).set({k:"live",room:ROOM,n:0,hn:me.num,end:true,ts:NOW()}).catch(()=>{})}catch(e){}}
 function liveChip(){const n=LIVE.length||(INMEET?1:0);const mine=LIVE.filter(x=>x.hn===me.num).length;["#mtg","#mtgL"].forEach(q=>{const e=$(q);if(e){e.textContent="🎥 "+n;e.style.background=mine>1?"#b45309":"";e.title=L("Meetings running now","الاجتماعات الجارية الآن")}})}
 async function liveFetch(){
@@ -1044,6 +1044,7 @@ function moreMenu(){
     h("button",{onclick:()=>{HIDENO=!HIDENO;mm.remove();ui()}},HIDENO?"👁️ "+t("showNo"):"🙈 "+t("hideNo")),
     h("button",{onclick:()=>{mm.remove();REC?stopRec():startRec()}},REC?"⏹ "+t("stopRec"):"⏺ "+t("record")),
     isHost()?h("button",{onclick:()=>{mm.remove();pollForm()}},"📊 "+t("poll")):null,
+    isHost()?h("button",{onclick:()=>{mm.remove();annDialog()}},"📣 "+L("Announce my meeting","أعلن اجتماعي")+(annOpts().on?" ✔":"")):null,
     isHost()?h("button",{onclick:()=>{mm.remove();permUI()}},"🔐 "+t("perms")):null,
     isHost()?h("button",{onclick:()=>{mm.remove();ringClass()}},"🔔 "+t("ringStudents")):null,
     h("button",{onclick:()=>{mm.remove();callForm()}},"📞 "+t("callSomeone")),
@@ -2103,7 +2104,7 @@ SC.arab={n:["Burj Al Arab sunset","برج العرب عند الغروب"],ac:"#
 const SCK=Object.keys(SC);
 
 /* ===== v83 update button + new-version notice ===== */
-const APPV="100";
+const APPV="101";
 async function updateNow(){
   toast("🔄 "+L("Getting the latest version…","جارٍ جلب أحدث نسخة…"),5000);
   try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update().catch(()=>{})))}catch(e){}
@@ -2976,7 +2977,7 @@ function dcSetup(){
       h("button",{class:"btn sm",onclick:async e=>{const v=i.value.trim();ls("zt-discord",v);e.target.textContent="…";const ok=await dcPost({text:L("Test message from Talk","رسالة تجريبية من Talk")});e.target.textContent="🔔 "+L("Send test","إرسال تجربة");toast(ok?"✔ "+L("Sent. Look in Discord.","أُرسل. انظر في ديسكورد."):"⚠️ "+L("Not sent. Check the link.","لم يُرسل. افحص الرابط."),5000)}},"🔔 "+L("Send test","إرسال تجربة")),
       h("button",{class:"btn g",onclick:()=>{ls("zt-discord","");ov.remove()}},L("Remove","حذف")),h("button",{class:"btn g",onclick:()=>ov.remove()},L("Close","إغلاق")))],420)}
 function lookDialog(){const ov=dlg([h("h2",{},"🎨 "+L("My look","شكلي")),frameSection(),lookSection(),introSection(),
-  h("div",{class:"row",style:"gap:6px"},h("button",{class:"btn sm",onclick:dcSetup},"💬 Discord "+L("link","رابط")),h("button",{class:"btn sm",onclick:pbSetup},"📨 Pushbullet")),h("button",{class:"btn g",onclick:()=>ov.remove()},L("Close","إغلاق"))],400)}
+  h("div",{class:"row",style:"gap:6px"},h("button",{class:"btn sm",onclick:dcSetup},"💬 Discord "+L("link","رابط")),h("button",{class:"btn sm",onclick:pbSetup},"📨 Pushbullet"),h("button",{class:"btn sm",onclick:annDialog},"📣 "+L("Announce my meeting","أعلن اجتماعي"))),h("button",{class:"btn g",onclick:()=>ov.remove()},L("Close","إغلاق"))],400)}
 function lkFab(){if($("#lkfab"))return;document.body.append(h("button",{id:"lkfab",title:L("My look: icons, caller cards, my intro","شكلي: الرموز وبطاقات المتصل وتعريفي"),style:"position:fixed;left:8px;top:588px;width:40px;height:40px;border-radius:50%;border:0;background:#db2777;color:#fff;font-size:20px;z-index:45;box-shadow:0 2px 10px #0006;cursor:pointer",onclick:lookDialog},"🎨"))}
 setInterval(()=>{lkFab();const e=$("#lkfab");if(e){dockify(e,"lkfab");e.style.display=dockShown()?"":"none"}},1200);
 /* ===== v99 device frames / layouts ===== */
@@ -3035,6 +3036,36 @@ function pbSetup(){
       h("button",{class:"btn ok",onclick:()=>{ls("zt-pbt",t.value.trim());ls("zt-pbc",c.value.trim().toLowerCase());ov.remove();toast("✔")}},L("Save","حفظ")),
       h("button",{class:"btn sm",onclick:async e=>{ls("zt-pbt",t.value.trim());ls("zt-pbc",c.value.trim().toLowerCase());e.target.textContent="…";const r=await pbPost({text:L("Test message from Talk","رسالة تجريبية من Talk")});e.target.textContent="🔔 "+L("Send test","إرسال تجربة");toast(r===true?"✔ "+L("Sent. Check the Pushbullet app.","أُرسل. افحص تطبيق Pushbullet."):"⚠️ "+r,6000)}},"🔔 "+L("Send test","إرسال تجربة")),
       h("button",{class:"btn g",onclick:()=>{ls("zt-pbt","");ls("zt-pbc","");ov.remove()}},L("Remove","حذف")),h("button",{class:"btn g",onclick:()=>ov.remove()},L("Close","إغلاق")))],440)}
+/* ===== v101 Announce my meeting (optional, presenter) ===== */
+function annOpts(){let o={};try{o=JSON.parse(ls("zt-ann")||"{}")}catch(e){}return{on:!!o.on,pic:o.pic!==false,loc:o.loc!==false,dev:o.dev!==false}}
+function annExtra(){const o=annOpts();if(!o.on)return{ann:false};
+  let gps=null;try{if(o.loc&&DEVC&&DEVC.loc)gps=DEVC.loc}catch(e){}
+  return{ann:true,av:o.pic?(()=>{try{return myAv()}catch(e){return null}})():null,place:o.loc?(locName()||""):"",gps,dev:o.dev?me.dev:"",hname:me.name,hn:me.num}}
+function annDialog(){
+  const sw=(k,label)=>{const b=h("button",{class:"btn sm"});const d=()=>{const o=annOpts();b.className="btn sm "+(o[k]?"ok":"g");b.textContent=o[k]?"✔ ON":"OFF"};d();
+    b.onclick=()=>{const o=annOpts();o[k]=!o[k];ls("zt-ann",JSON.stringify(o));d();try{liveWrite(true)}catch(e){}};
+    return h("div",{class:"row",style:"justify-content:space-between;gap:8px"},h("span",{class:"small"},label),b)};
+  const ov=dlg([h("h2",{},"📣 "+L("Announce my meeting","أعلن اجتماعي")),
+    h("div",{class:"small muted"},L("When ON, everyone who has Talk open (and is not in a meeting) sees a banner “LIVE now” with a Join button.","عند التشغيل، كل من فتح Talk (وليس في اجتماع) يرى شريط «مباشر الآن» مع زر انضمام.")),
+    sw("on","📣 "+L("Announce this meeting","أعلن هذا الاجتماع")),
+    h("div",{class:"small muted"},L("What to show (your name and number are always shown):","ما يظهر (اسمك ورقمك يظهران دائماً):")),
+    sw("pic","🖼 "+L("My picture","صورتي")),sw("loc","📍 "+L("My place / GPS","مكاني / GPS")),sw("dev","📱 "+L("My device","جهازي")),
+    h("div",{class:"small muted"},L("To also make phones ring or buzz, use Ring class (🔔 ntfy, 📨 Pushbullet, 💬 Discord).","لإزعاج الهواتف أيضاً استخدم Ring class (ntfy / Pushbullet / Discord).")),
+    h("button",{class:"btn g",onclick:()=>ov.remove()},L("Close","إغلاق"))],400)}
+const LIVED=new Set();
+function liveBanner(){
+  const old=$("#livebn");const L2=(typeof LIVE!=="undefined"?LIVE:[]).filter(x=>x.ann&&x.hn!==me.num&&!LIVED.has(x.room));
+  if(INMEET||!L2.length){old&&old.remove();return}
+  const box=h("div",{id:"livebn",style:"position:fixed;left:8px;right:8px;top:8px;z-index:99991;display:flex;flex-direction:column;gap:6px"},L2.map(x=>
+    h("div",{style:"background:linear-gradient(90deg,#7f1d1d,#1e3a8a);color:#fff;border-radius:14px;padding:8px 10px;display:flex;gap:10px;align-items:center;box-shadow:0 4px 18px #000a;border:1px solid #fff4"},
+      avEl(x.av||null,x.hname,46),
+      h("div",{style:"flex:1;min-width:0;font-size:13px"},h("b",{},"🔴 "+L("LIVE now","مباشر الآن")+" · "+(x.hname||"?")+" #"+x.hn),
+        h("div",{class:"small",style:"opacity:.9"},[(x.dev?"📱 "+x.dev:""),(x.place?"📍 "+x.place:""),(x.gps?"🛰️ GPS":""),"👥 "+(x.n||1)].filter(Boolean).join("  "))),
+      h("button",{class:"btn sm ok",onclick:()=>{const n=ls("zt-name");if(!n){toast(t("name"));return}me.name=n;box.remove();enter(x.room,false)}},L("Join","انضم")),
+      h("button",{class:"btn g sm",onclick:()=>{LIVED.add(x.room);liveBanner()}},"✕"))));
+  old&&old.remove();document.body.append(box)}
+{const _f=liveFetch;liveFetch=async function(){await _f();try{liveBanner()}catch(e){}}}
+setInterval(()=>{if(!INMEET&&!document.hidden)liveFetch()},20000);
 </script>
 </body>
 </html>
