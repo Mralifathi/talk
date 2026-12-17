@@ -2121,7 +2121,7 @@ SC.arab={n:["Burj Al Arab sunset","برج العرب عند الغروب"],ac:"#
 const SCK=Object.keys(SC);
 
 /* ===== v83 update button + new-version notice ===== */
-const APPV="109";
+const APPV="110";
 async function updateNow(){
   toast("🔄 "+L("Getting the latest version…","جارٍ جلب أحدث نسخة…"),5000);
   try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update().catch(()=>{})))}catch(e){}
@@ -2993,7 +2993,7 @@ function dcSetup(){
       h("button",{class:"btn ok",onclick:()=>{const v=i.value.trim();if(v&&!/^https:\/\/(discord|discordapp)\.com\/api\/webhooks\/\d+\/[\w-]+$/.test(v)){toast("⚠️ "+L("That is not a Discord webhook link","هذا ليس رابط Discord webhook"),5000);return}ls("zt-discord",v);ov.remove();toast("✔")}},L("Save","حفظ")),
       h("button",{class:"btn sm",onclick:async e=>{const v=i.value.trim();ls("zt-discord",v);e.target.textContent="…";const ok=await dcPost({text:L("Test message from Talk","رسالة تجريبية من Talk")});e.target.textContent="🔔 "+L("Send test","إرسال تجربة");toast(ok?"✔ "+L("Sent. Look in Discord.","أُرسل. انظر في ديسكورد."):"⚠️ "+L("Not sent. Check the link.","لم يُرسل. افحص الرابط."),5000)}},"🔔 "+L("Send test","إرسال تجربة")),
       h("button",{class:"btn g",onclick:()=>{ls("zt-discord","");ov.remove()}},L("Remove","حذف")),h("button",{class:"btn g",onclick:()=>ov.remove()},L("Close","إغلاق")))],420)}
-function lookDialog(){const ov=dlg([h("h2",{},"🎨 "+L("My look","شكلي")),joinSection(),pbmSection(),frameSection(),lookSection(),introSection(),
+function lookDialog(){const ov=dlg([h("h2",{},"🎨 "+L("My look","شكلي")),remRxSection(),joinSection(),pbmSection(),frameSection(),lookSection(),introSection(),
   h("div",{class:"row",style:"gap:6px"},h("button",{class:"btn sm",onclick:dcSetup},"💬 Discord "+L("link","رابط")),h("button",{class:"btn sm",onclick:pbSetup},"📨 Pushbullet"),h("button",{class:"btn sm",onclick:annDialog},"📣 "+L("Announce my meeting","أعلن اجتماعي")),h("button",{class:"btn sm",onclick:()=>{if(INMEET&&isHost())jlDialog();else toast(L("Start a meeting first, then open this from More","ابدأ اجتماعاً ثم افتحه من «المزيد»"),4000)}},"🔗 "+L("Join link","رابط الانضمام")),h("button",{class:"btn sm",onclick:kpOpen},"⌨️ "+L("Keypad","لوحة الأرقام")),h("button",{class:"btn sm",onclick:schDialog},"📅 "+L("Schedule","جدولة"))),h("button",{class:"btn g",onclick:()=>ov.remove()},L("Close","إغلاق"))],400)}
 function lkFab(){if($("#lkfab"))return;document.body.append(h("button",{id:"lkfab",title:L("My look: icons, caller cards, my intro","شكلي: الرموز وبطاقات المتصل وتعريفي"),style:"position:fixed;left:8px;top:588px;width:40px;height:40px;border-radius:50%;border:0;background:#db2777;color:#fff;font-size:20px;z-index:45;box-shadow:0 2px 10px #0006;cursor:pointer",onclick:lookDialog},"🎨"))}
 setInterval(()=>{lkFab();const e=$("#lkfab");if(e){dockify(e,"lkfab");e.style.display=dockShown()?"":"none"}},1200);
@@ -3286,7 +3286,7 @@ function schDialog(){
   const notes=h("input",{class:"inp",dir:"auto",maxlength:120,placeholder:L("Notes (optional)","ملاحظات (اختياري)")});
   const list=h("div",{class:"col",style:"gap:8px"});
   const remGet=()=>({on:rOn.checked,leads:[...leadB].filter(b=>b.dataset.on==="1").map(b=>+b.dataset.n),speak:rSp.checked,app:rApp.checked,ntfy:rNt.checked,dc:rDc.checked,pb:rPb.checked});
-  const rOn=h("input",{type:"checkbox",checked:true}),rSp=h("input",{type:"checkbox",checked:true}),rApp=h("input",{type:"checkbox",checked:true}),rNt=h("input",{type:"checkbox",checked:true}),rDc=h("input",{type:"checkbox",checked:dcHook(),disabled:!dcHook()}),rPb=h("input",{type:"checkbox",checked:pbOk(),disabled:!pbOk()});
+  const rOn=h("input",{type:"checkbox",checked:false}),rSp=h("input",{type:"checkbox",checked:true}),rApp=h("input",{type:"checkbox",checked:true}),rNt=h("input",{type:"checkbox",checked:true}),rDc=h("input",{type:"checkbox",checked:dcHook(),disabled:!dcHook()}),rPb=h("input",{type:"checkbox",checked:pbOk(),disabled:!pbOk()});
   const leadB=[10,5,2,1,0].map(n=>{const b=h("button",{class:"btn sm "+([5,2,1].includes(n)?"ok":"g"),onclick:()=>{b.dataset.on=b.dataset.on==="1"?"0":"1";b.className="btn sm "+(b.dataset.on==="1"?"ok":"g")}},n?n+" min":L("Start","البداية"));b.dataset.n=n;b.dataset.on=[5,2,1].includes(n)?"1":"0";return b});
   const remBox=h("div",{class:"col",style:"gap:6px;border:1px solid #fff3;border-radius:10px;padding:8px"},
     h("label",{class:"row"},rOn," 🔔 "+L("Remind everyone automatically","ذكّر الجميع تلقائياً")),
@@ -3320,10 +3320,10 @@ const remPhrase=(lead,title)=>{const T=title?title+". ":"";
   return{en:T+en,ar:(title?title+". ":"")+ar}};
 function remSpeak(text){try{const u=new SpeechSynthesisUtterance(text);u.lang=/[\u0600-\u06ff]/.test(text)?"ar-SA":"en-US";u.rate=.95;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
 const REMSEEN=new Set();
-function remShow(m){if(REMSEEN.has(m.id))return;REMSEEN.add(m.id);
+function remShow(m){if(REMSEEN.has(m.id))return;REMSEEN.add(m.id);if(ls("zt-remrx")==="0"&&!String(m.id).startsWith("self"))return;
   try{blip("join")}catch(e){}
   const text=LANG==="ar"?(m.txtAr||m.txt):(m.txtEn||m.txt);
-  if(m.speak)setTimeout(()=>remSpeak(text),500);
+  if(m.speak&&ls("zt-remsp")!=="0")setTimeout(()=>remSpeak(text),500);
   const b=h("div",{style:"position:fixed;left:8px;right:8px;top:8px;z-index:100000;background:linear-gradient(90deg,#92400e,#1e3a8a);color:#fff;border-radius:14px;padding:10px 12px;display:flex;gap:10px;align-items:center;box-shadow:0 4px 18px #000a;border:2px solid #fbbf24"},
     h("div",{style:"flex:1;font-size:14px;min-width:0"},h("b",{},"⏰ "+(m.title||"Talk")),h("div",{dir:"auto",style:"font-size:13px;opacity:.95"},text),h("div",{class:"small",style:"opacity:.8"},"👤 "+(m.callerName||""))),
     h("button",{class:"btn ok",onclick:async()=>{const n=ls("zt-name");if(!n){toast(t("name"));return}me.name=n;b.remove();if(INMEET){toast(L("Leave the current meeting first","غادر الاجتماع الحالي أولاً"));return}if(await admitGate(m.room,n))enter(m.room,false)}},L("Join","انضم")),
@@ -3345,6 +3345,12 @@ function remTick(now){now=now||Date.now();let ch=false;const a=schList();
   a.forEach(x=>{if(!x.rem||!x.rem.on)return;x.sent=x.sent||[];(x.rem.leads||[]).forEach(l=>{if(x.sent.includes(l))return;const t0=x.start-l*60000;if(now>=t0){x.sent.push(l);ch=true;if(now<t0+120000)remSend(x,l)}})});
   if(ch)schSave(a)}
 setInterval(()=>remTick(),10000);
+function remRxSection(){const box=h("div",{class:"col",style:"gap:6px;border-bottom:1px solid #fff2;padding-bottom:8px"});
+  const draw=()=>{const rx=ls("zt-remrx")!=="0",sp=ls("zt-remsp")!=="0";
+    const sw=(on,fn,label)=>h("div",{class:"row",style:"justify-content:space-between;gap:8px"},h("span",{class:"small"},label),h("button",{class:"btn sm "+(on?"ok":"g"),onclick:()=>{fn();draw()}},on?"✔ ON":"OFF"));
+    box.replaceChildren(h("div",{class:"small"},"⏰ "+L("Meeting reminders on this device","تذكيرات الاجتماعات على هذا الجهاز")),
+      sw(rx,()=>ls("zt-remrx",rx?"0":"1"),L("Show reminders (2 minutes to start…)","أظهر التذكيرات (دقيقتان على البداية…)")),
+      sw(sp,()=>ls("zt-remsp",sp?"0":"1"),"🗣 "+L("Speak reminders aloud","انطق التذكيرات بصوت")))};draw();return box}
 </script>
 </body>
 </html>
