@@ -883,6 +883,7 @@ async function lobby(){
 let RING_ST=null,RING_CB=null;const RINGSEEN=new Set();
 function listenRing(getCode){
   const cb=m=>{if(m.k!=="ring")return;if(m.state==="ringing"&&m.callee===me.num&&m.id)RINGSEEN.add(m.id);
+    if(m.rem){if(m.caller!==me.num&&m.callee===me.num&&m.state==="ringing"&&NOW()-m.ts<(m.ttl||120000))remShow(m);return}
     if(m.alert){if(m.caller===me.num){if(RA.list[m.id])raReply(m);return}if(m.state==="cancelled"){raCancel(m.id);return}if(m.state==="ringing"&&m.callee===me.num&&NOW()-m.ts<(m.ttl||300000))raIncoming(m);return}
     if(m.caller===me.num&&RINGS[m.id]){ringReply(m);return}
     if(m.caller===me.num&&m.id&&CALLOUT&&CALLOUT.id===m.id){callUpdate(m)}
@@ -2120,7 +2121,7 @@ SC.arab={n:["Burj Al Arab sunset","برج العرب عند الغروب"],ac:"#
 const SCK=Object.keys(SC);
 
 /* ===== v83 update button + new-version notice ===== */
-const APPV="108";
+const APPV="109";
 async function updateNow(){
   toast("🔄 "+L("Getting the latest version…","جارٍ جلب أحدث نسخة…"),5000);
   try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update().catch(()=>{})))}catch(e){}
@@ -2867,7 +2868,7 @@ function ntfySection(){
     box.replaceChildren(...kids)};draw();return box}
 async function ntfyRing(list,o){
   let map={};try{(await devAll()).forEach(d=>{if(d.k==="dev"&&d.ntfy)map[d.num]=d.ntfy})}catch(e){}
-  const click=location.origin+location.pathname+jlSuffix();let n=0;
+  const click=o.link||(location.origin+location.pathname+jlSuffix());let n=0;
   await Promise.all(list.map(async c=>{const tp=map[c.num];if(!tp)return;if(await ntfyPost(tp,"📣 "+(me.name||"Talk"),o.text,click,5))n++}));
   return n}
 
@@ -2978,7 +2979,7 @@ function lookSection(){
 function dcUrl(){const u=(ls("zt-discord")||"").trim();return /^https:\/\/(discord|discordapp)\.com\/api\/webhooks\/\d+\/[\w-]+$/.test(u)?u:""}
 function dcHook(){return !!dcUrl()}
 async function dcPost(o){const u=dcUrl();if(!u)return false;
-  const link=location.origin+location.pathname+jlSuffix();
+  const link=o.link||(location.origin+location.pathname+jlSuffix());
   try{const r=await fetch(u,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({username:"Talk",content:"@everyone 📣 "+(o.text||"Class is live now!")+"\n"+L("Join: ","انضم: ")+link,allowed_mentions:{parse:["everyone"]}})});return r.ok}catch(e){return false}}
 function dcSetup(){
   const i=h("input",{class:"inp",placeholder:"https://discord.com/api/webhooks/…",value:ls("zt-discord")||"",style:"font-size:12px"});
@@ -3033,7 +3034,7 @@ const pbTok=()=>(ls("zt-pbt")||"").trim(),pbTag=()=>(ls("zt-pbc")||"").trim().to
 const pbOk=()=>!!(pbTok()&&pbTag());
 async function pbPost(o){
   if(!pbOk())return L("not set up (⚙️)","غير مفعّل (⚙️)");
-  const link=location.origin+location.pathname+jlSuffix();
+  const link=o.link||(location.origin+location.pathname+jlSuffix());
   try{const r=await fetch("https://api.pushbullet.com/v2/pushes",{method:"POST",headers:{"Content-Type":"application/json","Access-Token":pbTok()},body:JSON.stringify({type:"link",channel_tag:pbTag(),title:"📣 Talk",body:o.text||"Class is live now!",url:link})});
     if(r.ok)return true;if(r.status===401)return L("wrong token","الرمز خاطئ");if(r.status===429)return L("monthly limit (500) reached","بلغت الحد الشهري (500)");if(r.status===403||r.status===404)return L("channel not found / not yours","القناة غير موجودة أو ليست لك");return "HTTP "+r.status}catch(e){return L("no connection","لا اتصال")}}
 function pbSetup(){
@@ -3264,6 +3265,7 @@ function schCard(x,onChange){
   return h("div",{style:"background:#0b1220;border:1px solid #fff3;border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px"+(past?";opacity:.55":"")},
     h("div",{style:"font-weight:800"},"📅 "+(x.title||"Talk meeting")+" · "+x.room),
     h("div",{class:"small"},"🕒 "+new Date(x.start).toLocaleString([],{weekday:"short",month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"})+" · "+x.dur+" min"+(x.place?" · 📍 "+x.place:"")),
+    x.rem&&x.rem.on?h("div",{class:"small",style:"color:#fbbf24"},"🔔 "+L("Reminders: ","تذكيرات: ")+x.rem.leads.map(n=>n?n+"′":L("now","الآن")).join(" · ")+(x.rem.speak?" 🗣":"")):null,
     h("div",{class:"row",style:"flex-wrap:wrap;gap:6px"},
       h("button",{class:"btn ok sm",onclick:()=>{const n=ls("zt-name");if(!n){toast(t("name"));return}me.name=n;document.querySelectorAll(".ov").forEach(o=>o.remove());if(INMEET){toast(L("Leave the current meeting first","غادر الاجتماع الحالي أولاً"));return}enter(x.room,true)}},"▶ "+L("Start now","ابدأ الآن")),
       h("a",{class:"btn sm",style:"text-decoration:none",target:"_blank",rel:"noopener",href:calGoogle(x)},"Google"),
@@ -3283,10 +3285,21 @@ function schDialog(){
   const place=h("input",{class:"inp",dir:"auto",maxlength:80,placeholder:L("Place (optional), e.g. Room 12 or Online","المكان (اختياري) مثل: غرفة 12 أو عن بعد")});
   const notes=h("input",{class:"inp",dir:"auto",maxlength:120,placeholder:L("Notes (optional)","ملاحظات (اختياري)")});
   const list=h("div",{class:"col",style:"gap:8px"});
+  const remGet=()=>({on:rOn.checked,leads:[...leadB].filter(b=>b.dataset.on==="1").map(b=>+b.dataset.n),speak:rSp.checked,app:rApp.checked,ntfy:rNt.checked,dc:rDc.checked,pb:rPb.checked});
+  const rOn=h("input",{type:"checkbox",checked:true}),rSp=h("input",{type:"checkbox",checked:true}),rApp=h("input",{type:"checkbox",checked:true}),rNt=h("input",{type:"checkbox",checked:true}),rDc=h("input",{type:"checkbox",checked:dcHook(),disabled:!dcHook()}),rPb=h("input",{type:"checkbox",checked:pbOk(),disabled:!pbOk()});
+  const leadB=[10,5,2,1,0].map(n=>{const b=h("button",{class:"btn sm "+([5,2,1].includes(n)?"ok":"g"),onclick:()=>{b.dataset.on=b.dataset.on==="1"?"0":"1";b.className="btn sm "+(b.dataset.on==="1"?"ok":"g")}},n?n+" min":L("Start","البداية"));b.dataset.n=n;b.dataset.on=[5,2,1].includes(n)?"1":"0";return b});
+  const remBox=h("div",{class:"col",style:"gap:6px;border:1px solid #fff3;border-radius:10px;padding:8px"},
+    h("label",{class:"row"},rOn," 🔔 "+L("Remind everyone automatically","ذكّر الجميع تلقائياً")),
+    h("div",{class:"small muted"},L("Send a reminder this long before the start:","أرسل تذكيراً قبل البداية بـ:")),h("div",{class:"row",style:"flex-wrap:wrap;gap:6px"},...leadB),
+    h("label",{class:"row"},rSp," 🗣 "+L("Speak it aloud (“One minute to start. Be ready. The link is here.”)","انطقه بصوت (دقيقة على البداية. استعدوا. الرابط هنا)")),
+    h("div",{class:"small muted"},L("Send through:","أرسل عبر:")),
+    h("label",{class:"row"},rApp," 📱 "+L("Talk (rings devices that have Talk open)","Talk (يرنّ على الأجهزة المفتوحة)")),h("label",{class:"row"},rNt," 🔔 ntfy"),h("label",{class:"row"},rDc," 💬 Discord"+(dcHook()?"":" ("+L("set up first","فعّله أولاً")+")")),h("label",{class:"row"},rPb," 📨 Pushbullet"+(pbOk()?"":" ("+L("set up first","فعّله أولاً")+")")),
+    h("div",{class:"small muted"},L("Reminders are sent from this device, so keep Talk open on it. Closed phones get the text through ntfy / Discord / Pushbullet; the spoken voice plays only where Talk is open.","تُرسل التذكيرات من هذا الجهاز، فأبقِ Talk مفتوحاً عليه. الهواتف المغلقة تصلها الرسالة عبر ntfy / Discord / Pushbullet، والصوت يُنطق فقط حيث Talk مفتوح.")));
   const draw=()=>{const a=schList().sort((p,q)=>p.start-q.start);list.replaceChildren(...(a.length?a.map(x=>schCard(x,draw)):[h("div",{class:"small muted"},L("No scheduled meetings yet.","لا توجد اجتماعات مجدولة بعد."))]))};
   const ov=dlg([h("h2",{},"📅 "+L("Schedule a meeting","جدولة اجتماع")),title,when,h("div",{class:"row"},h("span",{class:"small"},L("Length","المدة")),dur),place,notes,
+    remBox,
     h("button",{class:"btn ok",onclick:()=>{const st=new Date(when.value).getTime();if(!st||isNaN(st)){toast(L("Choose the date and time","اختر التاريخ والوقت"));return}
-      const x={room:newCode(),title:title.value.trim(),start:st,dur:+dur.value,place:place.value.trim(),notes:notes.value.trim(),hn:me.num,hname:ls("zt-name")||me.name||""};
+      const x={room:newCode(),title:title.value.trim(),start:st,dur:+dur.value,place:place.value.trim(),notes:notes.value.trim(),hn:me.num,hname:ls("zt-name")||me.name||"",rem:remGet(),sent:[]};
       const a=schList();a.push(x);schSave(a);try{acSet("tk_sch_"+x.room,{k:"sch",...x,ts:Date.now()})}catch(e){}title.value="";notes.value="";draw();toast("✔ "+L("Scheduled. Add it to your calendar below.","تمت الجدولة. أضفه إلى تقويمك أدناه."),5000)}},"➕ "+L("Create","إنشاء")),
     h("div",{class:"small muted"},L("Each meeting gets its own join link. Google / Outlook open their calendar; “.ics” works with Apple and most calendars. A reminder shows here 10 minutes before the start.","لكل اجتماع رابط انضمام خاص. Google و Outlook يفتحان تقويمهما، وملف ‎.ics‎ يعمل مع Apple ومعظم التقاويم. يظهر تذكير هنا قبل 10 دقائق.")),
     list,h("button",{class:"btn g",onclick:()=>ov.remove()},L("Close","إغلاق"))],440);
@@ -3300,6 +3313,38 @@ setInterval(schTick,30000);setTimeout(schTick,3000);
 function schFab(){let e=$("#schfab");if(INMEET||$("#kp")){e&&(e.style.display="none");return}
   if(!e){e=h("button",{id:"schfab",title:L("Schedule a meeting","جدولة اجتماع"),style:"position:fixed;right:14px;bottom:84px;width:48px;height:48px;border-radius:50%;border:0;background:#f59e0b;color:#fff;font-size:22px;z-index:46;box-shadow:0 4px 14px #0008;cursor:pointer",onclick:schDialog},"📅");document.body.append(e)}e.style.display=""}
 setInterval(schFab,1400);
+/* ===== v109 scheduled-meeting reminders (voice + channels) ===== */
+const remPhrase=(lead,title)=>{const T=title?title+". ":"";
+  const en=lead===0?"The meeting is starting now. Join using the link.":lead===1?"One minute to start. Be ready. The link is here.":T&&false?"":lead+" minutes to start. Be ready. The link is here.";
+  const ar=lead===0?"الاجتماع يبدأ الآن. انضموا من الرابط.":lead===1?"دقيقة واحدة على البداية. استعدوا. الرابط هنا.":lead===2?"دقيقتان على البداية. استعدوا. الرابط هنا.":lead+" دقائق على البداية. استعدوا. الرابط هنا.";
+  return{en:T+en,ar:(title?title+". ":"")+ar}};
+function remSpeak(text){try{const u=new SpeechSynthesisUtterance(text);u.lang=/[\u0600-\u06ff]/.test(text)?"ar-SA":"en-US";u.rate=.95;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+const REMSEEN=new Set();
+function remShow(m){if(REMSEEN.has(m.id))return;REMSEEN.add(m.id);
+  try{blip("join")}catch(e){}
+  const text=LANG==="ar"?(m.txtAr||m.txt):(m.txtEn||m.txt);
+  if(m.speak)setTimeout(()=>remSpeak(text),500);
+  const b=h("div",{style:"position:fixed;left:8px;right:8px;top:8px;z-index:100000;background:linear-gradient(90deg,#92400e,#1e3a8a);color:#fff;border-radius:14px;padding:10px 12px;display:flex;gap:10px;align-items:center;box-shadow:0 4px 18px #000a;border:2px solid #fbbf24"},
+    h("div",{style:"flex:1;font-size:14px;min-width:0"},h("b",{},"⏰ "+(m.title||"Talk")),h("div",{dir:"auto",style:"font-size:13px;opacity:.95"},text),h("div",{class:"small",style:"opacity:.8"},"👤 "+(m.callerName||""))),
+    h("button",{class:"btn ok",onclick:async()=>{const n=ls("zt-name");if(!n){toast(t("name"));return}me.name=n;b.remove();if(INMEET){toast(L("Leave the current meeting first","غادر الاجتماع الحالي أولاً"));return}if(await admitGate(m.room,n))enter(m.room,false)}},L("Join","انضم")),
+    h("button",{class:"btn g sm",onclick:()=>b.remove()},"✕"));
+  document.body.append(b);setTimeout(()=>b.isConnected&&b.remove(),120000)}
+async function remSend(x,lead){
+  const link=schLink(x),ph=remPhrase(lead,x.title),r=x.rem||{};
+  const txtEn=ph.en+"\n"+link,txtAr=ph.ar+"\n"+link,both="📅 "+ph.en+"\n"+ph.ar+"\n"+link;
+  let list=[];try{list=(await devAll()).filter(d=>d.k==="dev"&&d.num!==me.num&&d.st==="ok"&&d.vis!==false).map(d=>({num:d.num,name:d.nick||d.name,ntfy:d.ntfy}))}catch(e){}
+  let n=0;
+  if(r.app!==false){list.forEach(c=>{const id=rid();try{ringWrite(RING_CH||(RCH&&RCH[0]),{k:"ring",id,caller:me.num,callerName:x.hname||me.name,callee:c.num,room:x.room,state:"ringing",rem:1,title:x.title||"",txt:ph.en,txtEn:txtEn.split("\n")[0],txtAr:ph.ar,speak:!!r.speak,ttl:120000});n++}catch(e){}})}
+  const o={text:both,link};
+  if(r.ntfy!==false){try{ntfyRing(list,o)}catch(e){}}
+  if(r.dc&&dcHook())dcPost(o);
+  if(r.pb&&pbOk())pbPost(o);
+  remShow({id:"self"+x.room+lead,room:x.room,title:x.title,txt:ph.en,txtEn:ph.en,txtAr:ph.ar,speak:!!r.speak,callerName:L("Reminder sent to ","أُرسل التذكير إلى ")+n});
+  return n}
+function remTick(now){now=now||Date.now();let ch=false;const a=schList();
+  a.forEach(x=>{if(!x.rem||!x.rem.on)return;x.sent=x.sent||[];(x.rem.leads||[]).forEach(l=>{if(x.sent.includes(l))return;const t0=x.start-l*60000;if(now>=t0){x.sent.push(l);ch=true;if(now<t0+120000)remSend(x,l)}})});
+  if(ch)schSave(a)}
+setInterval(()=>remTick(),10000);
 </script>
 </body>
 </html>
