@@ -142,6 +142,7 @@ const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);if(v===null
 const rid=()=>Math.random().toString(36).slice(2,10);
 const Q=new URLSearchParams(location.search);
 const LOCAL=Q.get("local")==="1";
+const JOIN_ED=Q.get("join")==="1";
 const SID=(()=>{let s=null;try{s=sessionStorage.getItem("zt-sid")}catch(e){}if(!s){s=rid().slice(0,6);try{sessionStorage.setItem("zt-sid",s)}catch(e){}}return s})();
 const pad=n=>String(n).padStart(2,"0");
 const clock=d=>{d=d||new Date();return pad(d.getHours())+":"+pad(d.getMinutes())+":"+pad(d.getSeconds())};
@@ -831,7 +832,7 @@ async function lobby(){
   const ringSel=mkRing();
   const upl=h("input",{type:"file",accept:"audio/*",style:"display:none",onchange:e=>{const f=e.target.files[0];if(!f)return;if(f.size>1500000){toast("Max 1.5 MB");return}const r=new FileReader();r.onload=()=>{ls("zt-custom",r.result);ls("zt-ring","custom");toast("✔");lobby()};r.readAsDataURL(f)}});
   const needName=()=>{const n=nameI.value.trim();if(!n){nameI.focus();toast(t("name"));return null}ls("zt-name",n);return n};
-  const go=async(code,creator)=>{const n=needName();if(!n)return;if(DEVC.st==="blocked"){devBlockedUI();return}if(!creator&&await msGate())return;if(!/^[A-Z0-9]{4,12}$/.test(code)){codeI.focus();return}stopPrev();me.name=n;await enter(code,creator)};
+  const go=async(code,creator)=>{const n=needName();if(!n)return;if(DEVC.st==="blocked"){devBlockedUI();return}if(JOIN_ED&&creator)return;if(!creator&&await msGate())return;if(!creator&&!(await admitGate(code,n)))return;if(!/^[A-Z0-9]{4,12}$/.test(code)){codeI.focus();return}stopPrev();me.name=n;await enter(code,creator)};
   const camBtn=h("button",{class:"btn g sm"},"📷");const micBtn=h("button",{class:"btn g sm"},"🎤");
   let pcam=true,pmic=true;
   camBtn.onclick=()=>{pcam=!pcam;window.__pvCamOff=!pcam;camBtn.textContent=pcam?"📷":"🚫📷";me.cam=pcam;pvSet()};
@@ -852,8 +853,8 @@ async function lobby(){
     h("div",{class:"grid2"},
       h("div",{class:"col"},pv,h("div",{class:"row"},camBtn,micBtn),msg),
       h("div",{class:"col"},nameI,
-        h("button",{class:"btn",onclick:()=>go(newCode(),true)},"➕ "+t("start")),
-        h("div",{class:"muted small"},t("joinHint")),
+        JOIN_ED?null:h("button",{class:"btn",onclick:()=>go(newCode(),true)},"➕ "+t("start")),
+        JOIN_ED?h("div",{class:"small",style:"color:#86efac"},"🔗 "+L("Join-only link: you can join this meeting, not create a new one.","رابط انضمام فقط: يمكنك الانضمام لهذا الاجتماع وليس إنشاء اجتماع جديد.")):null,h("div",{class:"muted small"},t("joinHint")),
         h("div",{class:"row",style:"flex-wrap:nowrap"},codeI,h("button",{class:"btn ok",onclick:()=>go(codeI.value.trim().toUpperCase(),false)},t("join"))),
         h("div",{class:"small muted"},"📞 "+t("wait")+" · "+t("rooms")),msRow())),
     h("div",{class:"card col",style:"background:#0b1220"},h("h2",{},"📒 "+t("dirTab")),dirView({call:list=>lobbyCallList(list,needName,stopPrev)})),
@@ -1052,6 +1053,7 @@ function moreMenu(){
     h("button",{onclick:()=>{mm.remove();REC?stopRec():startRec()}},REC?"⏹ "+t("stopRec"):"⏺ "+t("record")),
     isHost()?h("button",{onclick:()=>{mm.remove();pollForm()}},"📊 "+t("poll")):null,
     h("button",{onclick:()=>{mm.remove();kpOpen()}},"⌨️ "+L("Keypad","لوحة الأرقام")),
+    isHost()?h("button",{onclick:()=>{mm.remove();jlDialog()}},"🔗 "+L("Join link & admit","رابط الانضمام والقبول")):null,
     isHost()?h("button",{onclick:()=>{mm.remove();annDialog()}},"📣 "+L("Announce my meeting","أعلن اجتماعي")+(annOpts().on?" ✔":"")):null,
     isHost()?h("button",{onclick:()=>{mm.remove();permUI()}},"🔐 "+t("perms")):null,
     isHost()?h("button",{onclick:()=>{mm.remove();ringClass()}},"🔔 "+t("ringStudents")):null,
@@ -2112,7 +2114,7 @@ SC.arab={n:["Burj Al Arab sunset","برج العرب عند الغروب"],ac:"#
 const SCK=Object.keys(SC);
 
 /* ===== v83 update button + new-version notice ===== */
-const APPV="105";
+const APPV="106";
 async function updateNow(){
   toast("🔄 "+L("Getting the latest version…","جارٍ جلب أحدث نسخة…"),5000);
   try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update().catch(()=>{})))}catch(e){}
@@ -2859,7 +2861,7 @@ function ntfySection(){
     box.replaceChildren(...kids)};draw();return box}
 async function ntfyRing(list,o){
   let map={};try{(await devAll()).forEach(d=>{if(d.k==="dev"&&d.ntfy)map[d.num]=d.ntfy})}catch(e){}
-  const click=location.origin+location.pathname+(typeof ROOM!=="undefined"&&ROOM?"?room="+ROOM:"");let n=0;
+  const click=location.origin+location.pathname+jlSuffix();let n=0;
   await Promise.all(list.map(async c=>{const tp=map[c.num];if(!tp)return;if(await ntfyPost(tp,"📣 "+(me.name||"Talk"),o.text,click,5))n++}));
   return n}
 
@@ -2970,7 +2972,7 @@ function lookSection(){
 function dcUrl(){const u=(ls("zt-discord")||"").trim();return /^https:\/\/(discord|discordapp)\.com\/api\/webhooks\/\d+\/[\w-]+$/.test(u)?u:""}
 function dcHook(){return !!dcUrl()}
 async function dcPost(o){const u=dcUrl();if(!u)return false;
-  const link=location.origin+location.pathname+(typeof ROOM!=="undefined"&&ROOM?"?room="+ROOM:"");
+  const link=location.origin+location.pathname+jlSuffix();
   try{const r=await fetch(u,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({username:"Talk",content:"@everyone 📣 "+(o.text||"Class is live now!")+"\n"+L("Join: ","انضم: ")+link,allowed_mentions:{parse:["everyone"]}})});return r.ok}catch(e){return false}}
 function dcSetup(){
   const i=h("input",{class:"inp",placeholder:"https://discord.com/api/webhooks/…",value:ls("zt-discord")||"",style:"font-size:12px"});
@@ -2985,7 +2987,7 @@ function dcSetup(){
       h("button",{class:"btn sm",onclick:async e=>{const v=i.value.trim();ls("zt-discord",v);e.target.textContent="…";const ok=await dcPost({text:L("Test message from Talk","رسالة تجريبية من Talk")});e.target.textContent="🔔 "+L("Send test","إرسال تجربة");toast(ok?"✔ "+L("Sent. Look in Discord.","أُرسل. انظر في ديسكورد."):"⚠️ "+L("Not sent. Check the link.","لم يُرسل. افحص الرابط."),5000)}},"🔔 "+L("Send test","إرسال تجربة")),
       h("button",{class:"btn g",onclick:()=>{ls("zt-discord","");ov.remove()}},L("Remove","حذف")),h("button",{class:"btn g",onclick:()=>ov.remove()},L("Close","إغلاق")))],420)}
 function lookDialog(){const ov=dlg([h("h2",{},"🎨 "+L("My look","شكلي")),joinSection(),pbmSection(),frameSection(),lookSection(),introSection(),
-  h("div",{class:"row",style:"gap:6px"},h("button",{class:"btn sm",onclick:dcSetup},"💬 Discord "+L("link","رابط")),h("button",{class:"btn sm",onclick:pbSetup},"📨 Pushbullet"),h("button",{class:"btn sm",onclick:annDialog},"📣 "+L("Announce my meeting","أعلن اجتماعي")),h("button",{class:"btn sm",onclick:kpOpen},"⌨️ "+L("Keypad","لوحة الأرقام"))),h("button",{class:"btn g",onclick:()=>ov.remove()},L("Close","إغلاق"))],400)}
+  h("div",{class:"row",style:"gap:6px"},h("button",{class:"btn sm",onclick:dcSetup},"💬 Discord "+L("link","رابط")),h("button",{class:"btn sm",onclick:pbSetup},"📨 Pushbullet"),h("button",{class:"btn sm",onclick:annDialog},"📣 "+L("Announce my meeting","أعلن اجتماعي")),h("button",{class:"btn sm",onclick:()=>{if(INMEET&&isHost())jlDialog();else toast(L("Start a meeting first, then open this from More","ابدأ اجتماعاً ثم افتحه من «المزيد»"),4000)}},"🔗 "+L("Join link","رابط الانضمام")),h("button",{class:"btn sm",onclick:kpOpen},"⌨️ "+L("Keypad","لوحة الأرقام"))),h("button",{class:"btn g",onclick:()=>ov.remove()},L("Close","إغلاق"))],400)}
 function lkFab(){if($("#lkfab"))return;document.body.append(h("button",{id:"lkfab",title:L("My look: icons, caller cards, my intro","شكلي: الرموز وبطاقات المتصل وتعريفي"),style:"position:fixed;left:8px;top:588px;width:40px;height:40px;border-radius:50%;border:0;background:#db2777;color:#fff;font-size:20px;z-index:45;box-shadow:0 2px 10px #0006;cursor:pointer",onclick:lookDialog},"🎨"))}
 setInterval(()=>{lkFab();const e=$("#lkfab");if(e){dockify(e,"lkfab");e.style.display=dockShown()?"":"none"}},1200);
 /* ===== v99 device frames / layouts ===== */
@@ -3025,7 +3027,7 @@ const pbTok=()=>(ls("zt-pbt")||"").trim(),pbTag=()=>(ls("zt-pbc")||"").trim().to
 const pbOk=()=>!!(pbTok()&&pbTag());
 async function pbPost(o){
   if(!pbOk())return L("not set up (⚙️)","غير مفعّل (⚙️)");
-  const link=location.origin+location.pathname+(typeof ROOM!=="undefined"&&ROOM?"?room="+ROOM:"");
+  const link=location.origin+location.pathname+jlSuffix();
   try{const r=await fetch("https://api.pushbullet.com/v2/pushes",{method:"POST",headers:{"Content-Type":"application/json","Access-Token":pbTok()},body:JSON.stringify({type:"link",channel_tag:pbTag(),title:"📣 Talk",body:o.text||"Class is live now!",url:link})});
     if(r.ok)return true;if(r.status===401)return L("wrong token","الرمز خاطئ");if(r.status===429)return L("monthly limit (500) reached","بلغت الحد الشهري (500)");if(r.status===403||r.status===404)return L("channel not found / not yours","القناة غير موجودة أو ليست لك");return "HTTP "+r.status}catch(e){return L("no connection","لا اتصال")}}
 function pbSetup(){
@@ -3046,9 +3048,9 @@ function pbSetup(){
       h("button",{class:"btn g",onclick:()=>{ls("zt-pbt","");ls("zt-pbc","");ov.remove()}},L("Remove","حذف")),h("button",{class:"btn g",onclick:()=>ov.remove()},L("Close","إغلاق")))],440)}
 /* ===== v101 Announce my meeting (optional, presenter) ===== */
 function annOpts(){let o={};try{o=JSON.parse(ls("zt-ann")||"{}")}catch(e){}return{on:!!o.on,pic:o.pic!==false,loc:o.loc!==false,dev:o.dev!==false}}
-function annExtra(){const o=annOpts();if(!o.on)return{ann:false};
+function annExtra(){const o=annOpts();if(!o.on)return{ann:false,adm:admitOn()};
   let gps=null;try{if(o.loc&&DEVC&&DEVC.loc)gps=DEVC.loc}catch(e){}
-  return{ann:true,av:o.pic?(()=>{try{return myAv()}catch(e){return null}})():null,place:o.loc?(locName()||""):"",gps,dev:o.dev?me.dev:"",hname:me.name,hn:me.num}}
+  return{ann:true,adm:admitOn(),av:o.pic?(()=>{try{return myAv()}catch(e){return null}})():null,place:o.loc?(locName()||""):"",gps,dev:o.dev?me.dev:"",hname:me.name,hn:me.num}}
 function annDialog(){
   const sw=(k,label)=>{const b=h("button",{class:"btn sm"});const d=()=>{const o=annOpts();b.className="btn sm "+(o[k]?"ok":"g");b.textContent=o[k]?"✔ ON":"OFF"};d();
     b.onclick=()=>{const o=annOpts();o[k]=!o[k];ls("zt-ann",JSON.stringify(o));d();try{liveWrite(true)}catch(e){}};
@@ -3159,6 +3161,62 @@ function hearCheck(){if(!INMEET)return;let blocked=false;
   if(!blocked&&HEARB){HEARB.remove();HEARB=null}}
 setInterval(hearCheck,2500);
 document.addEventListener("pointerdown",()=>{if(INMEET)setTimeout(hearCheck,50)},true);
+/* ===== v106 Join-only link + admit (Accept / Reject) ===== */
+const admitOn=()=>ls("zt-admit")!=="0";
+const jlSuffix=()=>(typeof ROOM!=="undefined"&&ROOM)?"?room="+ROOM+"&join=1":"";
+const jlLink=()=>location.origin+location.pathname+"?room="+ROOM+"&join=1";
+const knPath=(room,id)=>"tk_kn_"+room+"_"+id;
+async function admitGate(code,n){
+  try{await liveFetch()}catch(e){}
+  let x=(typeof LIVE!=="undefined"?LIVE:[]).find(l=>l.room===code);
+  if(!x&&JOIN_ED){
+    let stop=false;const ov=dlg([h("h2",{},"⏳ "+L("Waiting for the presenter to start…","بانتظار المقدّم ليبدأ…")),h("div",{class:"small muted"},L("This link only joins a meeting. You will enter as soon as it starts.","هذا الرابط للانضمام فقط. ستدخل فور بدء الاجتماع.")),h("button",{class:"btn g",onclick:()=>{stop=true;ov.remove()}},L("Cancel","إلغاء"))],340);
+    for(let i=0;i<150&&!stop;i++){await new Promise(r=>setTimeout(r,4000));if(stop)break;try{await liveFetch()}catch(e){}x=LIVE.find(l=>l.room===code);if(x)break}
+    ov.remove();if(!x)return false}
+  if(!x||!x.adm)return true;
+  const id=me.id,path=knPath(code,id);let done=false,res=null;
+  let av=null;try{av=myAv()}catch(e){}
+  await acSet(path,{k:"knock",room:code,id,num:me.num,name:n,dev:me.dev||"",av,ts:NOW(),st:"wait"});
+  const ov=dlg([h("h2",{},"⏳ "+L("Waiting for the presenter to admit you…","بانتظار قبول المقدّم لك…")),h("div",{class:"small muted"},(x.hname||"?")+" #"+x.hn),h("button",{class:"btn g",onclick:()=>{done=true;res=false;ov.remove()}},L("Cancel","إلغاء"))],340);
+  for(let i=0;i<90&&!done;i++){await new Promise(r=>setTimeout(r,2000));if(done)break;let d=null;try{d=await acGet(path)}catch(e){}
+    if(d&&d.st==="ok"){res=true;break}if(d&&d.st==="no"){res=false;toast("❌ "+L("The presenter did not admit you","لم يقبلك المقدّم"),6000);break}}
+  ov.remove();if(res===null)toast("⌛ "+L("No answer. Try again.","لا رد. حاول مجدداً."),6000);
+  try{const d=await acGet(path);if(d&&d.st!=="ok"||!res)await acSet(path,{...(d||{}),st:"gone"})}catch(e){}
+  return !!res}
+let KNSEEN={};
+async function knList(){
+  try{if(acOnline()){const q=await TR.fs.collection("tmsg").where("room","==",ROOM).get();return q.docs.map(d=>d.data()).filter(x=>x.k==="knock"&&x.st==="wait")}
+    const a=acLocal();return Object.keys(a).filter(k=>k.startsWith("tk_kn_"+ROOM+"_")).map(k=>a[k]).filter(x=>x.st==="wait")}catch(e){return[]}}
+async function knAnswer(x,ok){try{await acSet(knPath(x.room,x.id),{...x,st:ok?"ok":"no"})}catch(e){}knPoll()}
+async function knPoll(){
+  const old=$("#knp");if(!INMEET||!isHost()||!admitOn()){old&&old.remove();return}
+  const l=(await knList()).filter(x=>NOW()-x.ts<300000);
+  l.forEach(x=>{if(!KNSEEN[x.id]){KNSEEN[x.id]=1;try{blip("join")}catch(e){}toast("🔔 "+x.name+" "+L("wants to join","يريد الانضمام"),4000)}});
+  if(!l.length){old&&old.remove();return}
+  const box=h("div",{id:"knp",style:"position:fixed;right:8px;top:130px;width:min(290px,86vw);z-index:99989;background:#14234ff5;color:#fff;border-radius:14px;padding:8px;box-shadow:0 4px 18px #000a;border:2px solid #f59e0b"},
+    h("div",{style:"font-weight:800;font-size:13px;margin-bottom:4px"},"🚪 "+L("Waiting to join","بانتظار الدخول")+" ("+l.length+")"),
+    ...l.map(x=>h("div",{style:"display:flex;gap:8px;align-items:center;margin:4px 0"},avEl(x.av||null,x.name,34),h("div",{style:"flex:1;min-width:0;font-size:12px"},h("b",{dir:"auto"},x.name),h("div",{style:"opacity:.75"},"#"+x.num+(x.dev?" · "+x.dev:""))),
+      h("button",{class:"btn ok sm",onclick:()=>knAnswer(x,true)},"✅"),h("button",{class:"btn r sm",onclick:()=>knAnswer(x,false)},"❌"))),
+    l.length>1?h("button",{class:"btn sm ok",style:"width:100%;margin-top:4px",onclick:()=>l.forEach(x=>knAnswer(x,true))},"✅ "+L("Accept all","قبول الجميع")):null);
+  old&&old.remove();document.body.append(box)}
+setInterval(knPoll,2500);
+function jlDialog(){
+  if(!INMEET){toast(L("Start a meeting first","ابدأ اجتماعاً أولاً"));return}
+  const link=jlLink();const inp=h("input",{class:"inp",readonly:true,value:link,style:"font-size:12px",onfocus:e=>e.target.select()});
+  const cv=QR.canvas(link,150);cv.style.cssText="background:#fff;border-radius:8px;padding:4px;align-self:center";
+  const sw=h("button",{class:"btn sm"});const d=()=>{sw.className="btn sm "+(admitOn()?"ok":"g");sw.textContent=admitOn()?"✔ ON":"OFF"};d();
+  sw.onclick=async()=>{ls("zt-admit",admitOn()?"0":"1");d();try{liveWrite(true)}catch(e){}if(!admitOn()){(await knList()).forEach(x=>knAnswer(x,true))}knPoll()};
+  const ov=dlg([h("h2",{},"🔗 "+L("Join link","رابط الانضمام")),
+    h("div",{class:"small muted"},L("This link opens Talk in a join-only mode: people can join this meeting but cannot create another one.","يفتح هذا الرابط Talk بوضع الانضمام فقط: يمكن الانضمام لهذا الاجتماع دون إنشاء اجتماع آخر.")),
+    inp,cv,
+    h("div",{class:"row",style:"flex-wrap:wrap"},
+      h("button",{class:"btn ok",onclick:async()=>{try{await navigator.clipboard.writeText(link);toast("✔ "+L("Copied","نُسخ"))}catch(e){inp.select();document.execCommand&&document.execCommand("copy");toast("✔")}}},"📋 "+L("Copy","نسخ")),
+      navigator.share?h("button",{class:"btn",onclick:()=>navigator.share({title:"Talk",text:L("Join my meeting","انضم إلى اجتماعي"),url:link}).catch(()=>{})},"📤 "+L("Share","مشاركة")):null,
+      h("button",{class:"btn sm",onclick:()=>{ov.remove();const v=dlg([h("h2",{},"📤 "+L("Send to devices","أرسل إلى أجهزة")),h("div",{class:"small muted"},L("Tick the people, then press 📞. The next screen sends them an alert with the link.","علّم الأشخاص ثم اضغط 📞. ستُرسل لهم الشاشة التالية تنبيهاً مع الرابط.")),dirView({call:list=>{v.remove();raStart(list)}}),h("button",{class:"btn g",onclick:()=>v.remove()},L("Close","إغلاق"))],420)}},"👥 "+L("Send to my list…","أرسل إلى قائمتي…"))),
+    h("div",{class:"row",style:"justify-content:space-between;gap:8px"},h("span",{class:"small"},"🚪 "+L("Ask me to admit each joiner","اطلب موافقتي لكل منضم")),sw),
+    h("div",{class:"small muted"},L("Waiting people appear in a box at the right with ✅ Accept / ❌ Reject. People you ring from your list enter directly.","يظهر المنتظرون في مربع على اليمين مع ✅ قبول / ❌ رفض. من ترنّ عليهم من قائمتك يدخلون مباشرة.")),
+    h("button",{class:"btn g",onclick:()=>ov.remove()},L("Close","إغلاق"))],400)}
+if(JOIN_ED&&/^[A-Za-z0-9]{4,12}$/.test(Q.get("room")||"")){setTimeout(()=>{if(!INMEET&&!JOINING&&ls("zt-name")&&!$(".ov")){const b=$("#app")&&[...document.querySelectorAll("#app button")].find(x=>x.classList.contains("ok")&&/join|انضم/i.test(x.textContent));b&&b.click()}},1500)}
 </script>
 </body>
 </html>
