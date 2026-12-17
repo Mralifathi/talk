@@ -2114,7 +2114,7 @@ SC.arab={n:["Burj Al Arab sunset","برج العرب عند الغروب"],ac:"#
 const SCK=Object.keys(SC);
 
 /* ===== v83 update button + new-version notice ===== */
-const APPV="106";
+const APPV="107";
 async function updateNow(){
   toast("🔄 "+L("Getting the latest version…","جارٍ جلب أحدث نسخة…"),5000);
   try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update().catch(()=>{})))}catch(e){}
@@ -3106,14 +3106,16 @@ function rjFab(){const x=RJ.get();let e=$("#rjfab");
 setInterval(rjFab,1500);setTimeout(()=>{if(RJ.get()&&!INMEET&&Date.now()-RJ.get().ts<2*3600e3)rjBanner()},2500);
 /* ===== v104 iPhone-style keypad ===== */
 (()=>{const st=document.createElement("style");st.textContent=`
-#kp{position:fixed;inset:0;z-index:99994;background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;font-family:-apple-system,"SF Pro Display","Segoe UI",system-ui,sans-serif;overflow:auto}
-#kp .kx{align-self:flex-end;margin:14px 16px 0;background:#1c1c1e;color:#fff;border:0;border-radius:50%;width:38px;height:38px;font-size:18px}
-#kp .kd{min-height:52px;margin-top:8px;font-size:38px;font-weight:300;letter-spacing:1px;text-align:center;max-width:92vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;direction:ltr}
+#kp{position:fixed;inset:0;z-index:99994;background:#000a;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-family:-apple-system,"SF Pro Display","Segoe UI",system-ui,sans-serif;overflow:auto}
+#kp .ksh{background:#000;width:100%;max-width:460px;border-radius:22px 22px 0 0;padding-bottom:16px;display:flex;flex-direction:column;align-items:center;max-height:94vh;overflow:auto;box-shadow:0 -6px 30px #000}
+#kp .kx{width:100%;height:54px;background:#1c1c1e;color:#fff;border:0;border-radius:22px 22px 0 0;font-size:17px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;touch-action:none}
+#kp .kx i{display:block;width:44px;height:5px;border-radius:5px;background:#8e8e93;font-style:normal}
+#kp .kd{min-height:46px;margin-top:6px;font-size:34px;font-weight:300;letter-spacing:1px;text-align:center;max-width:92vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;direction:ltr}
 #kp .ks{min-height:62px;width:min(340px,92vw);display:flex;flex-direction:column;gap:4px;margin:2px 0 8px}
 #kp .kr{display:flex;align-items:center;gap:10px;background:#1c1c1e;border-radius:12px;padding:6px 10px;font-size:14px;cursor:pointer}
 #kp .kr b{font-weight:600}#kp .kr small{color:#8e8e93;margin-inline-start:auto}
-#kp .kg{display:grid;grid-template-columns:repeat(3,min(84px,23vw));gap:min(18px,3.6vw) min(22px,4.6vw);margin-top:6px}
-#kp .kk{width:min(84px,23vw);height:min(84px,23vw);border-radius:50%;background:#333336;border:0;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:min(34px,9vw);font-weight:400;line-height:1;-webkit-tap-highlight-color:transparent;user-select:none;touch-action:manipulation}
+#kp .kg{display:grid;grid-template-columns:repeat(3,min(72px,20vw));gap:min(12px,2.6vw) min(20px,4.4vw);margin-top:4px}
+#kp .kk{width:min(72px,20vw);height:min(72px,20vw);border-radius:50%;background:#333336;border:0;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:min(30px,8vw);font-weight:400;line-height:1;-webkit-tap-highlight-color:transparent;user-select:none;touch-action:manipulation}
 #kp .kk small{font-size:min(10px,2.6vw);letter-spacing:2px;font-weight:600;margin-top:3px;min-height:11px}
 #kp .kk:active{background:#a6a6a8}
 #kp .kc{background:#34c759}#kp .kc:active{background:#2aa84a}
@@ -3134,16 +3136,20 @@ async function kpOpen(){
     return rows.filter(r=>(onlyDig&&r.num.includes(buf.replace(/\D/g,"")))||(/[a-zA-Z\u0600-\u06ff]/.test(buf)&&r.name.toLowerCase().includes(raw))||(onlyDig&&dg&&t9(r.name).includes(dg))).slice(0,3)};
   const draw=()=>{disp.textContent=buf||"";const m=match();
     sug.replaceChildren(...(buf?(m.length?m.map(r=>h("div",{class:"kr",onclick:()=>callRow(r)},avEl(DEVMAP[r.num],r.name,30),h("b",{dir:"auto"},r.name),h("small",{},"#"+r.num))):[h("div",{class:"kr",style:"color:#8e8e93"},/^\d{6}$/.test(buf)?"📞 #"+buf:L("No match","لا يوجد تطابق"))]):[h("div",{style:"color:#8e8e93;text-align:center;font-size:13px;padding:8px"},L("Type a number, a name or letters","اكتب رقماً أو اسماً أو حروفاً"))]))};
-  const callRow=r=>{const n=ls("zt-name");if(!n){toast(t("name"));return}me.name=n;ov.remove();
+  const callRow=r=>{const n=ls("zt-name");if(!n){toast(t("name"));return}me.name=n;close();
     if(INMEET)ringIn([r],ROOM);else lobbyCallList([r],()=>n,null)};
   const press=k=>{if(buf.length>=24)return;buf+=k;kpTone(k);draw()};
   const key=(d)=>h("button",{class:"kk",onpointerdown:e=>{e.preventDefault();press(d);if(d==="0"){this_t=setTimeout(()=>{buf=buf.slice(0,-1)+"+";draw()},550)}},onpointerup:()=>clearTimeout(this_t),onpointerleave:()=>clearTimeout(this_t)},h("span",{},d),h("small",{},KPL[d]&&d!=="0"?KPL[d]:(d==="0"?"+":"")));
   let this_t=0;
   const del=h("button",{class:"kk kb",onpointerdown:e=>{e.preventDefault();buf=buf.slice(0,-1);draw();this_t=setTimeout(()=>{buf="";draw()},700)},onpointerup:()=>clearTimeout(this_t),onpointerleave:()=>clearTimeout(this_t),title:"⌫"},"⌫");
   const go=h("button",{class:"kk kc",title:t("call"),onclick:()=>{const m=match();if(/^\d{6}$/.test(buf)&&!(m[0]&&m[0].num===buf))return callRow({name:"#"+buf,num:buf,key:buf});if(m[0])return callRow(m[0]);toast(L("No match — type the 6-digit number","لا تطابق — اكتب الرقم المكوّن من 6 أرقام"))}},h("span",{style:"font-size:34px"},"📞"));
-  const ov=h("div",{id:"kp",tabindex:0,onkeydown:e=>{if(e.key==="Backspace"){buf=buf.slice(0,-1);draw()}else if(e.key==="Enter")go.click();else if(e.key==="Escape")ov.remove();else if(e.key.length===1&&/[0-9a-zA-Z*#+\u0600-\u06ff ]/.test(e.key)){buf+=e.key;draw()}}},
-    h("button",{class:"kx",onclick:()=>ov.remove()},"✕"),disp,sug,
-    h("div",{class:"kg"},...["1","2","3","4","5","6","7","8","9","*","0","#"].map(key),h("div",{class:"kk kn"}),go,del));
+  const close=()=>{ov.remove();window.removeEventListener("popstate",pop);if(history.state&&history.state.kp)history.back()};
+  const pop=()=>{ov.remove();window.removeEventListener("popstate",pop)};
+  let y0=null;
+  const ov=h("div",{id:"kp",tabindex:0,onclick:e=>{if(e.target===ov)close()},onkeydown:e=>{if(e.key==="Backspace"){buf=buf.slice(0,-1);draw()}else if(e.key==="Enter")go.click();else if(e.key==="Escape")close();else if(e.key.length===1&&/[0-9a-zA-Z*#+\u0600-\u06ff ]/.test(e.key)){buf+=e.key;draw()}}},
+    h("div",{class:"ksh"},h("button",{class:"kx",onclick:close,ontouchstart:e=>{y0=e.touches[0].clientY},ontouchmove:e=>{if(y0!=null&&e.touches[0].clientY-y0>50){y0=null;close()}}},h("i"),"⌄ "+L("Close","إغلاق")),disp,sug,
+    h("div",{class:"kg"},...["1","2","3","4","5","6","7","8","9","*","0","#"].map(key),h("div",{class:"kk kn"}),go,del)));
+  try{history.pushState({kp:1},"")}catch(e){}window.addEventListener("popstate",pop);
   document.body.append(ov);draw();ov.focus()}
 function kpFab(){let e=$("#kpfab");if(INMEET||$("#kp")){e&&(e.style.display="none");return}
   if(!e){e=h("button",{id:"kpfab",title:L("Keypad","لوحة الأرقام"),style:"position:fixed;right:14px;bottom:16px;width:56px;height:56px;border-radius:50%;border:0;background:#34c759;color:#fff;font-size:26px;z-index:46;box-shadow:0 4px 14px #0008;cursor:pointer",onclick:kpOpen},"⌨️");document.body.append(e)}e.style.display=""}
