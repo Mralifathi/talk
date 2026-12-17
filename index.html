@@ -834,8 +834,8 @@ async function lobby(){
   const go=async(code,creator)=>{const n=needName();if(!n)return;if(DEVC.st==="blocked"){devBlockedUI();return}if(!creator&&await msGate())return;if(!/^[A-Z0-9]{4,12}$/.test(code)){codeI.focus();return}stopPrev();me.name=n;await enter(code,creator)};
   const camBtn=h("button",{class:"btn g sm"},"📷");const micBtn=h("button",{class:"btn g sm"},"🎤");
   let pcam=true,pmic=true;
-  camBtn.onclick=()=>{pcam=!pcam;camBtn.textContent=pcam?"📷":"🚫📷";me.cam=pcam;pvSet()};
-  micBtn.onclick=()=>{pmic=!pmic;micBtn.textContent=pmic?"🎤":"🔇";me.mic=pmic;if(LOC.audio)LOC.audio.enabled=pmic};
+  camBtn.onclick=()=>{pcam=!pcam;window.__pvCamOff=!pcam;camBtn.textContent=pcam?"📷":"🚫📷";me.cam=pcam;pvSet()};
+  micBtn.onclick=()=>{pmic=!pmic;window.__pvMicOff=!pmic;micBtn.textContent=pmic?"🎤":"🔇";me.mic=pmic;if(LOC.audio)LOC.audio.enabled=pmic};
   async function pvSet(){if(pcam){if(!LOC.video)LOC.video=await getVideo()}else if(LOC.video){LOC.video.stop();LOC.video=null}pv.srcObject=LOC.video?new MediaStream([LOC.video]):null;pv.style.opacity=LOC.video?1:.15}
   async function pvInit(){if(!LOC.audio)LOC.audio=await getAudio();await pvSet();me.mic=pmic;if(LOC.audio)LOC.audio.enabled=pmic;if(!LOC.audio&&!LOC.video)msg.textContent=t("noMedia")}
   function stopPrev(){}
@@ -947,6 +947,7 @@ async function enter(code,creator,ph){try{devReg()}catch(e){}await Promise.race(
   $("#app").replaceChildren(h("div",{class:"center"},h("div",{class:"card",style:"text-align:center"},h("h2",{},"…"))));
   const _med=(!LOC.audio&&!LOC.video)?(async()=>{LOC.audio=await getAudio();LOC.video=await getVideo()})():null;
   await TR.init();if(_med)await _med;
+  if(!JOINOFF()){if(!window.__pvMicOff){if(!LOC.audio)LOC.audio=await getAudio();if(LOC.audio)LOC.audio.enabled=true}if(!LOC.video&&!window.__pvCamOff&&!ENTER_NOCAM&&!LOW)LOC.video=await getVideo()}else{if(LOC.audio)LOC.audio.enabled=false;ENTER_NOCAM=true}
   if(ENTER_NOCAM||LOW){if(LOC.video){LOC.video.stop();LOC.video=null}ENTER_NOCAM=false}
   me.cam=!!LOC.video;me.mic=LOC.audio?LOC.audio.enabled:false;
   CH=TR.open("room-"+ROOM,"room",ROOM,onRoomMsg);
@@ -2111,7 +2112,7 @@ SC.arab={n:["Burj Al Arab sunset","برج العرب عند الغروب"],ac:"#
 const SCK=Object.keys(SC);
 
 /* ===== v83 update button + new-version notice ===== */
-const APPV="104";
+const APPV="105";
 async function updateNow(){
   toast("🔄 "+L("Getting the latest version…","جارٍ جلب أحدث نسخة…"),5000);
   try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update().catch(()=>{})))}catch(e){}
@@ -2983,7 +2984,7 @@ function dcSetup(){
       h("button",{class:"btn ok",onclick:()=>{const v=i.value.trim();if(v&&!/^https:\/\/(discord|discordapp)\.com\/api\/webhooks\/\d+\/[\w-]+$/.test(v)){toast("⚠️ "+L("That is not a Discord webhook link","هذا ليس رابط Discord webhook"),5000);return}ls("zt-discord",v);ov.remove();toast("✔")}},L("Save","حفظ")),
       h("button",{class:"btn sm",onclick:async e=>{const v=i.value.trim();ls("zt-discord",v);e.target.textContent="…";const ok=await dcPost({text:L("Test message from Talk","رسالة تجريبية من Talk")});e.target.textContent="🔔 "+L("Send test","إرسال تجربة");toast(ok?"✔ "+L("Sent. Look in Discord.","أُرسل. انظر في ديسكورد."):"⚠️ "+L("Not sent. Check the link.","لم يُرسل. افحص الرابط."),5000)}},"🔔 "+L("Send test","إرسال تجربة")),
       h("button",{class:"btn g",onclick:()=>{ls("zt-discord","");ov.remove()}},L("Remove","حذف")),h("button",{class:"btn g",onclick:()=>ov.remove()},L("Close","إغلاق")))],420)}
-function lookDialog(){const ov=dlg([h("h2",{},"🎨 "+L("My look","شكلي")),pbmSection(),frameSection(),lookSection(),introSection(),
+function lookDialog(){const ov=dlg([h("h2",{},"🎨 "+L("My look","شكلي")),joinSection(),pbmSection(),frameSection(),lookSection(),introSection(),
   h("div",{class:"row",style:"gap:6px"},h("button",{class:"btn sm",onclick:dcSetup},"💬 Discord "+L("link","رابط")),h("button",{class:"btn sm",onclick:pbSetup},"📨 Pushbullet"),h("button",{class:"btn sm",onclick:annDialog},"📣 "+L("Announce my meeting","أعلن اجتماعي")),h("button",{class:"btn sm",onclick:kpOpen},"⌨️ "+L("Keypad","لوحة الأرقام"))),h("button",{class:"btn g",onclick:()=>ov.remove()},L("Close","إغلاق"))],400)}
 function lkFab(){if($("#lkfab"))return;document.body.append(h("button",{id:"lkfab",title:L("My look: icons, caller cards, my intro","شكلي: الرموز وبطاقات المتصل وتعريفي"),style:"position:fixed;left:8px;top:588px;width:40px;height:40px;border-radius:50%;border:0;background:#db2777;color:#fff;font-size:20px;z-index:45;box-shadow:0 2px 10px #0006;cursor:pointer",onclick:lookDialog},"🎨"))}
 setInterval(()=>{lkFab();const e=$("#lkfab");if(e){dockify(e,"lkfab");e.style.display=dockShown()?"":"none"}},1200);
@@ -3087,7 +3088,7 @@ function pbFill(b){
   b.replaceChildren(h("div",{class:"pbav"},avEl(av,name,40)),h("div",{class:"pbn",dir:"auto"},name),h("div",{class:"pbl"},"⭐ "+(LANG==="ar"?"المقدّم":"Presenter")))}
 /* ===== v103 Rejoin the last meeting ===== */
 const RJ={get(){try{const x=JSON.parse(ls("zt-lastm")||"null");if(x&&x.room&&Date.now()-x.ts<12*3600e3)return x}catch(e){}return null},clear(){ls("zt-lastm",null)}};
-{const _e=enter;enter=async function(code,creator,ph){try{ls("zt-lastm",JSON.stringify({room:code,host:!!creator,ts:Date.now()}))}catch(e){}return _e.apply(this,arguments)}}
+{const _e=enter;enter=async function(code,creator,ph){try{ls("zt-lastm",JSON.stringify({room:code,host:!!creator,ts:Date.now()}))}catch(e){}try{return await _e.apply(this,arguments)}finally{window.__pvMicOff=window.__pvCamOff=false}}}
 {const _l=leave;leave=function(why){const was=INMEET,room=ROOM,cre=me.creator;
   if(was){if(why==="ended"||why==="removed")RJ.clear();else if(why!=="switch"){try{const x=RJ.get()||{room,host:cre};x.ts=Date.now();ls("zt-lastm",JSON.stringify(x))}catch(e){}setTimeout(rjBanner,1500)}}
   return _l.apply(this,arguments)}}
@@ -3145,6 +3146,19 @@ async function kpOpen(){
 function kpFab(){let e=$("#kpfab");if(INMEET||$("#kp")){e&&(e.style.display="none");return}
   if(!e){e=h("button",{id:"kpfab",title:L("Keypad","لوحة الأرقام"),style:"position:fixed;right:14px;bottom:16px;width:56px;height:56px;border-radius:50%;border:0;background:#34c759;color:#fff;font-size:26px;z-index:46;box-shadow:0 4px 14px #0008;cursor:pointer",onclick:kpOpen},"⌨️");document.body.append(e)}e.style.display=""}
 setInterval(kpFab,1400);
+/* ===== v105 mic + camera ON by default when a meeting starts; tap-to-hear fix ===== */
+const JOINOFF=()=>ls("zt-joinoff")==="1";
+function joinSection(){const box=h("div",{class:"col",style:"gap:6px;border-bottom:1px solid #fff2;padding-bottom:8px"});
+  const draw=()=>{const off=JOINOFF();box.replaceChildren(h("div",{class:"small"},"🎤📷 "+L("When I join a meeting","عند دخولي الاجتماع")),
+    h("div",{class:"row",style:"gap:6px;flex-wrap:wrap"},h("button",{class:"btn sm "+(!off?"ok":"g"),onclick:()=>{ls("zt-joinoff","0");draw()}},(!off?"✔ ":"")+L("Mic + camera ON (default)","الميكروفون والكاميرا مفعّلان (افتراضي)")),h("button",{class:"btn sm "+(off?"ok":"g"),onclick:()=>{ls("zt-joinoff","1");draw()}},(off?"✔ ":"")+L("Start muted / camera off","ابدأ صامتاً / كاميرا مطفأة"))))};draw();return box}
+let HEARB=null;
+function hearCheck(){if(!INMEET)return;let blocked=false;
+  document.querySelectorAll("audio,video").forEach(v=>{const so=v.srcObject;if(!so||!so.getAudioTracks||!so.getAudioTracks().length||v.muted&&v.dataset.self)return;if(v.paused){const p=v.play();if(p&&p.catch)p.catch(()=>{blocked=true})}});
+  try{const a=ac();if(a&&a.state==="suspended")blocked=true}catch(e){}
+  if(blocked&&!HEARB){HEARB=h("button",{style:"position:fixed;left:50%;transform:translateX(-50%);top:70px;z-index:99993;background:#16a34a;color:#fff;border:0;border-radius:22px;padding:10px 18px;font-size:15px;font-weight:700;box-shadow:0 4px 16px #000a",onclick:()=>{try{ac()}catch(e){}document.querySelectorAll("audio,video").forEach(v=>v.srcObject&&v.paused&&v.play().catch(()=>{}));HEARB.remove();HEARB=null}},"🔊 "+L("Tap to hear everyone","المس لتسمع الجميع"));document.body.append(HEARB)}
+  if(!blocked&&HEARB){HEARB.remove();HEARB=null}}
+setInterval(hearCheck,2500);
+document.addEventListener("pointerdown",()=>{if(INMEET)setTimeout(hearCheck,50)},true);
 </script>
 </body>
 </html>
