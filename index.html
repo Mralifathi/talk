@@ -134,6 +134,10 @@ a{color:#7dd3fc}
 <div id="app"></div><div id="toast"></div>
 <script src="firebase-config.js"></script>
 <script>
+/* v116 battery saver: while the screen is off or the app is hidden, background timers run at most once per 10 s */
+(function(){const si=window.setInterval.bind(window);window.setInterval=function(fn,ms){const rest=Array.prototype.slice.call(arguments,2);if(typeof fn!=="function")return si.apply(null,arguments);let last=0;return si(function(){if(document.hidden){let off=false;try{off=localStorage.getItem("zt-batt")==="0"}catch(e){}if(!off){const n=Date.now();if(n-last<10000)return;last=n}}return fn.apply(this,arguments)},ms,...rest)}})();
+</script>
+<script>
 "use strict";
 /* ============ helpers ============ */
 const $=(s,r=document)=>r.querySelector(s);
@@ -2116,7 +2120,7 @@ SC.arab={n:["Burj Al Arab sunset","برج العرب عند الغروب"],ac:"#
 const SCK=Object.keys(SC);
 
 /* ===== v83 update button + new-version notice ===== */
-const APPV="115";
+const APPV="116";
 async function updateNow(){
   toast("🔄 "+L("Getting the latest version…","جارٍ جلب أحدث نسخة…"),5000);
   try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update().catch(()=>{})))}catch(e){}
