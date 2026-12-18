@@ -2120,7 +2120,7 @@ SC.arab={n:["Burj Al Arab sunset","برج العرب عند الغروب"],ac:"#
 const SCK=Object.keys(SC);
 
 /* ===== v83 update button + new-version notice ===== */
-const APPV="116";
+const APPV="117";
 async function updateNow(){
   toast("🔄 "+L("Getting the latest version…","جارٍ جلب أحدث نسخة…"),5000);
   try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update().catch(()=>{})))}catch(e){}
@@ -3608,6 +3608,53 @@ function hubOpen(){
       tile(L("Copy link","نسخ الرابط"),"#64748b","8px",S,false,async()=>{try{await navigator.clipboard.writeText(link);toast("📋 "+L("Link copied","تم نسخ الرابط"))}catch(e){toast(link)}})),
     h("div",{class:"small muted"},L("Connected means it already works in the app. The others open that app with your link ready to send.","متصل يعني أنه يعمل في التطبيق. والباقي يفتح التطبيق ومعه الرابط جاهزا للإرسال.")),
     h("button",{class:"btn g",onclick:close},"✕ "+L("Close","إغلاق"))],440)}
+
+/* ===== v117 Stay in the meeting: back bar, half sheets, back-button guard, floating window, big rejoin ===== */
+(function(){const st=document.createElement("style");st.textContent="html.inm,body.inm{overscroll-behavior-y:none}body.inm .ov:not([data-full]){align-items:flex-end;background:#0005;padding:0}body.inm .ov:not([data-full]) .card{width:100%;max-width:560px!important;max-height:58vh;border-radius:26px 26px 0 0}";document.head.append(st)})();
+let HGUARD=false;
+const ovAll=()=>[...document.querySelectorAll(".ov")];
+const closeOvs=()=>{ovAll().forEach(o=>o.remove())};
+function stayTick(){
+  const inm=!!INMEET;document.body.classList.toggle("inm",inm);document.documentElement.classList.toggle("inm",inm);
+  if(inm&&!HGUARD){HGUARD=true;try{history.pushState({zt:1},"")}catch(e){}}
+  if(!inm)HGUARD=false;
+  const ovs=ovAll().filter(o=>!o.dataset.nomb);let bar=$("#mbar"),mini=$("#mmini");
+  if(inm&&ovs.length){
+    if(!bar){bar=h("button",{id:"mbar",style:"position:fixed;left:0;right:0;top:0;height:54px;z-index:100020;border:0;background:#16a34a;color:#fff;font-family:inherit;font-weight:800;font-size:15px;display:flex;align-items:center;gap:10px;padding:0 14px;cursor:pointer",onclick:closeOvs});document.body.append(bar)}
+    bar.replaceChildren(h("span",{style:"font-size:22px"},"◀"),h("span",{style:"flex:1;text-align:start"},L("Back to meeting","العودة إلى الاجتماع")),h("span",{style:"font-size:13px;opacity:.95"},(ROOM||"")+" · "+hms((Date.now()-STARTED)/1000)));
+    ovs.forEach(o=>{const c=o.querySelector(".card");if(c&&!c.querySelector(".mbk"))c.append(h("button",{class:"btn ok mbk",style:"min-height:52px;font-size:16px;font-weight:800;background:#16a34a",onclick:()=>o.remove()},"◀ "+L("Back to meeting","العودة إلى الاجتماع")))});
+    if(!mini){const tl=Object.values(TILES).find(t=>t.v&&t.v.srcObject&&t.v.videoWidth>0);if(tl){const v=h("video",{autoplay:true,muted:true,playsinline:true,style:"width:100%;height:100%;object-fit:cover;border-radius:14px;pointer-events:none"});v.muted=true;v.srcObject=tl.v.srcObject;v.play().catch(()=>{});
+      mini=h("div",{id:"mmini",style:"position:fixed;right:10px;top:62px;width:92px;height:122px;z-index:100019;border-radius:16px;border:3px solid #fff;box-shadow:0 6px 18px #000a;background:#000;touch-action:none"},v,h("div",{style:"position:absolute;left:0;right:0;bottom:3px;text-align:center;font-size:10px;font-weight:800;color:#fff;text-shadow:0 1px 3px #000"},L("tap to return","اضغط للعودة")));
+      let dx=0,dy=0,mv=0;mini.addEventListener("pointerdown",e=>{mv=0;const r=mini.getBoundingClientRect();dx=e.clientX-r.left;dy=e.clientY-r.top;mini.setPointerCapture(e.pointerId)});
+      mini.addEventListener("pointermove",e=>{if(e.buttons){mv++;mini.style.left=Math.max(0,Math.min(innerWidth-92,e.clientX-dx))+"px";mini.style.top=Math.max(0,Math.min(innerHeight-122,e.clientY-dy))+"px";mini.style.right="auto"}});
+      mini.addEventListener("pointerup",()=>{if(mv<4)closeOvs()});document.body.append(mini)}}
+  }else{bar&&bar.remove();mini&&mini.remove()}
+}
+setInterval(()=>{try{stayTick()}catch(e){}},400);
+/* swipe down on a sheet to close it */
+(function(){let y0=null,ov=null;document.addEventListener("touchstart",e=>{ov=INMEET&&e.target.closest?e.target.closest(".ov"):null;y0=ov&&e.touches[0]?e.touches[0].clientY:null},{passive:true});
+ document.addEventListener("touchend",e=>{if(ov&&y0!=null&&e.changedTouches[0]){const c=ov.querySelector(".card");if(e.changedTouches[0].clientY-y0>110&&(!c||c.scrollTop<=0)&&!ov.dataset.nomb)ov.remove()}ov=null;y0=null},{passive:true})})();
+/* Back button: close tools first, then ask before leaving */
+window.addEventListener("popstate",()=>{
+  if(!INMEET)return;if(history.state&&history.state.zt)return;
+  try{history.pushState({zt:1},"")}catch(e){}
+  if($("#lvq"))return;
+  const ovs=ovAll().filter(o=>!o.dataset.nomb);if(ovs.length){ovs.forEach(o=>o.remove());return}
+  const q=dlg([h("h2",{},L("Leave the meeting?","مغادرة الاجتماع؟")),h("div",{class:"small muted"},L("You pressed Back. The meeting is still running.","ضغطت زر الرجوع. الاجتماع ما زال جاريا.")),
+    h("button",{class:"btn ok",style:"min-height:64px;font-size:18px;font-weight:800;background:#16a34a",onclick:()=>q.remove()},L("Stay in the meeting","ابق في الاجتماع")),
+    h("button",{class:"btn g",style:"color:#f87171",onclick:()=>{q.remove();leave()}},L("Leave","مغادرة"))],420);q.id="lvq";q.dataset.nomb="1"});
+/* Big rejoin button for 10 seconds after leaving */
+function rjBanner(){const old=$("#rjbn");old&&old.remove();const x=RJ.get();if(!x||INMEET)return;
+  const small=()=>h("div",{id:"rjbn",style:"position:fixed;left:8px;right:8px;bottom:12px;z-index:99992;background:#14234ff2;color:#fff;border-radius:14px;padding:10px 12px;display:flex;gap:10px;align-items:center;box-shadow:0 4px 18px #000a;border:1px solid #fff4"},
+    h("div",{style:"flex:1;font-size:13px"},"↩️ "+L("You left meeting ","غادرت الاجتماع ")+x.room+(x.host?" ⭐":"")),h("button",{class:"btn ok",onclick:rjGo},L("Rejoin","عُد")),h("button",{class:"btn g sm",onclick:()=>{const b=$("#rjbn");b&&b.remove()}},"✕"));
+  let n=10;const cd=h("span",{style:"background:#ffffff40;border-radius:12px;padding:2px 10px;font-size:14px"},"0:10");
+  const big=h("div",{id:"rjbn",style:"position:fixed;left:10px;right:10px;bottom:14px;z-index:100030;background:#fff;color:#052e1b;border-radius:26px;padding:16px;box-shadow:0 8px 30px #000b"},
+    h("div",{style:"font-weight:800;font-size:17px"},L("You left the meeting","غادرت الاجتماع")),h("div",{style:"font-size:13px;color:#4b6358;margin-top:2px"},L("Left by mistake? Go back in.","غادرت بالخطأ؟ ارجع الآن.")),
+    h("button",{style:"margin-top:12px;width:100%;height:62px;border:0;border-radius:18px;background:#16a34a;color:#fff;font-weight:800;font-size:18px;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer",onclick:rjGo},L("Rejoin now","ارجع الآن"),cd),
+    h("button",{style:"margin-top:8px;width:100%;border:0;background:none;color:#64748b;font-size:13px;cursor:pointer",onclick:()=>{const b=$("#rjbn");b&&b.remove()}},"✕ "+L("No, I meant to leave","لا، قصدت المغادرة")));
+  document.body.append(big);
+  const iv=setInterval(()=>{n--;if(!big.isConnected){clearInterval(iv);return}cd.textContent="0:"+String(Math.max(n,0)).padStart(2,"0");if(n<=0){clearInterval(iv);big.remove();if(!INMEET)document.body.append(small());}},1000);
+  setTimeout(()=>{const b=$("#rjbn");b&&!INMEET&&b.remove()},70000)}
 </script>
 </body>
 </html>
