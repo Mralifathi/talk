@@ -2121,7 +2121,7 @@ SC.arab={n:["Burj Al Arab sunset","برج العرب عند الغروب"],ac:"#
 const SCK=Object.keys(SC);
 
 /* ===== v83 update button + new-version notice ===== */
-const APPV="110";
+const APPV="111";
 async function updateNow(){
   toast("🔄 "+L("Getting the latest version…","جارٍ جلب أحدث نسخة…"),5000);
   try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update().catch(()=>{})))}catch(e){}
@@ -3351,6 +3351,59 @@ function remRxSection(){const box=h("div",{class:"col",style:"gap:6px;border-bot
     box.replaceChildren(h("div",{class:"small"},"⏰ "+L("Meeting reminders on this device","تذكيرات الاجتماعات على هذا الجهاز")),
       sw(rx,()=>ls("zt-remrx",rx?"0":"1"),L("Show reminders (2 minutes to start…)","أظهر التذكيرات (دقيقتان على البداية…)")),
       sw(sp,()=>ls("zt-remsp",sp?"0":"1"),"🗣 "+L("Speak reminders aloud","انطق التذكيرات بصوت")))};draw();return box}
+
+/* ===== v111 Home dashboard (look option C) ===== */
+let HMHIDE=false;
+const HMIDS=["vmfab","acfab","gdfab","thfab","nbfab","upfab","devfab","cpfab","sgfab","lkfab","rjfab","kpfab","schfab"];
+(function(){const st=document.createElement("style");st.textContent="body.hm #dockbtn,body.hm "+HMIDS.map(i=>"#"+i).join(",body.hm ")+"{display:none!important}#hmdash::-webkit-scrollbar{display:none}";document.head.append(st)})();
+const hmOn=()=>ls("zt-home")!=="0";
+const hmClick=id=>{const e=$("#"+id);if(e)e.click();else toast(L("Not ready yet, try again","غير جاهز بعد، حاول مرة أخرى"))};
+function hmTools(){
+  const ov=dlg([h("h2",{},L("Tools","الأدوات")),
+    ...[["👤",L("My account / friends","حسابي / الأصدقاء"),"acfab"],["🎙",L("Voice messages","الرسائل الصوتية"),"vmfab"],["🎨",L("My look","شكلي"),"lkfab"],["🖌",L("Look of the app","شكل التطبيق"),"thfab"],
+      ["↩️",L("Rejoin last meeting","العودة لآخر اجتماع"),"rjfab"],["📡",L("Nearby (no internet)","قريب (بلا إنترنت)"),"nbfab"],["🛰️",L("Signals: GPS, connection","الإشارات"),"sgfab"],["🩺",L("Test my device","فحص جهازي"),"cpfab"],
+      ["🔄",L("Update the app","تحديث التطبيق"),"upfab"],["❓",L("Guide","الدليل"),"gdfab"]].map(a=>h("button",{class:"btn g",style:"text-align:start",onclick:()=>{ov.remove();setTimeout(()=>hmClick(a[2]),80)}},a[0]+"  "+a[1])),
+    h("button",{class:"btn g sm",onclick:()=>{ls("zt-home","0");ov.remove();hmTick()}},L("Use the classic look","استخدم الشكل القديم")),
+    h("button",{class:"btn g sm",onclick:()=>ov.remove()},L("Close","إغلاق"))],360)}
+function hmGo(f){HMHIDE=true;hmTick();setTimeout(f,60)}
+function hmDash(){
+  const nm=ls("zt-name")||"";const hr=new Date().getHours();
+  const live=(typeof LIVE!=="undefined"?LIVE:[]).filter(x=>!x.end&&x.hn!==me.num)[0];
+  const up=schList().filter(x=>x.start>Date.now()-600000).sort((a,b)=>a.start-b.start).slice(0,2);
+  const card=(bg,ic,t1,t2,fn)=>h("button",{style:"border:0;text-align:start;background:"+bg+";border-radius:22px;padding:16px;height:118px;display:flex;flex-direction:column;justify-content:space-between;color:#2b2118;cursor:pointer;font-family:inherit",onclick:fn},h("div",{style:"width:34px;height:34px;border-radius:12px;background:"+ic+";display:flex;align-items:center;justify-content:center;font-size:18px"},t1[0]),h("div",{},h("div",{style:"font-weight:700;font-size:15px"},t1[1]),h("div",{style:"font-size:12px;color:#6b5a47"},t2)));
+  const row=x=>h("div",{style:"background:#fff;border:1.5px solid #eadfce;border-radius:18px;padding:14px;display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px"},
+    h("div",{},h("div",{style:"font-weight:600;font-size:15px"},x.title||"Talk"),h("div",{style:"font-size:12px;color:#7a6a58"},new Date(x.start).toLocaleString([],{weekday:"short",hour:"2-digit",minute:"2-digit"}))),
+    h("button",{style:"border:0;border-radius:12px;background:#c2410c;color:#fff;padding:8px 14px;font-weight:700;font-size:13px;cursor:pointer",onclick:()=>hmGo(()=>{const c=$("input[maxlength=\"12\"]");if(c){c.value=x.room;c.focus()}})},L("Open","افتح")));
+  return h("div",{id:"hmdash",style:"position:fixed;inset:0;z-index:44;background:#fffaf3;color:#2b2118;overflow:auto;font-family:inherit"},
+    h("div",{style:"max-width:460px;margin:0 auto;padding:22px 18px 110px"},
+      h("div",{style:"font-size:13px;color:#7a6a58"},hr<12?L("Good morning","صباح الخير"):hr<18?L("Good afternoon","مساء الخير"):L("Good evening","مساء الخير")),
+      h("div",{style:"font-size:26px;font-weight:700"},nm||"Talk"),
+      live?h("div",{style:"margin-top:16px;background:#c2410c;color:#fff;border-radius:22px;padding:16px;display:flex;align-items:center;gap:12px"},
+        h("div",{style:"width:10px;height:10px;border-radius:50%;background:#fff"}),
+        h("div",{style:"flex:1;min-width:0"},h("div",{style:"font-weight:700;font-size:15px"},L("Live now: ","مباشر الآن: ")+live.room),h("div",{style:"font-size:12px;opacity:.9"},(live.hname||"?")+" · "+(live.n||1)+" "+L("people","أشخاص"))),
+        h("button",{style:"border:0;border-radius:12px;background:#fff;color:#c2410c;padding:8px 14px;font-weight:700;font-size:13px;cursor:pointer",onclick:()=>{const n=ls("zt-name");if(!n){hmGo(()=>toast(t("name")));return}me.name=n;enter(live.room,false)}},L("Join","انضم"))):null,
+      h("div",{style:"margin-top:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px"},
+        card("#fde7d2","#fdba74",["↵",L("Join with code","انضم برمز")],L("Type the code","اكتب الرمز"),()=>hmGo(()=>{const c=$("input[maxlength=\"12\"]");if(c)c.focus()})),
+        card("#e3efdc","#a3d977",["☎",L("Call someone","اتصل بشخص")],L("Name or keypad","الاسم أو لوحة الأرقام"),()=>hmClick("kpfab")),
+        card("#e6e3f5","#b9a8f0",["▦",L("Schedule","جدولة")],L("Calendar and reminders","التقويم والتذكيرات"),()=>hmClick("schfab")),
+        card("#dcecf3","#8fd0e6",["▣",L("My devices","أجهزتي")],L("Show / hide list","إظهار / إخفاء"),()=>hmClick("devfab"))),
+      up.length?h("div",{style:"margin-top:18px;font-size:13px;font-weight:700;color:#7a6a58"},L("NEXT UP","القادم")):null,
+      ...up.map(row),
+      h("div",{style:"margin-top:18px;display:flex;gap:10px;flex-wrap:wrap"},
+        h("button",{style:"border:1.5px solid #eadfce;background:#fff;border-radius:14px;padding:10px 16px;font-weight:600;font-size:14px;cursor:pointer;color:#2b2118",onclick:hmTools},"⋯ "+L("Tools","الأدوات")),
+        h("button",{style:"border:1.5px solid #eadfce;background:#fff;border-radius:14px;padding:10px 16px;font-weight:600;font-size:14px;cursor:pointer;color:#2b2118",onclick:()=>hmGo(()=>{})},"📒 "+L("Full lobby","الصفحة الكاملة")))),
+    h("button",{style:"position:fixed;right:18px;bottom:20px;height:54px;padding:0 22px;border-radius:27px;border:0;background:#2b2118;color:#fff;font-weight:700;font-size:15px;cursor:pointer;box-shadow:0 4px 14px #0006",onclick:()=>hmGo(()=>{const b=[...document.querySelectorAll("#app button")].find(x=>x.textContent.trim().startsWith("➕"));if(b)b.click()})},"＋ "+L("New meeting","اجتماع جديد")))}
+function hmTick(){
+  const on=hmOn()&&!INMEET&&!!$("#app .center");
+  document.body.classList.toggle("hm",on);
+  let d=$("#hmdash"),b=$("#hmback");
+  const show=on&&!HMHIDE&&!$("#kp")&&!document.querySelector(".ov");
+  const sig=[ls("zt-name"),(typeof LIVE!=="undefined"?LIVE:[]).map(x=>x.room).join(),schList().length,LANG].join("|");
+  if(show){if(d&&d.__sig!==sig){d.remove();d=null}if(!d){d=hmDash();d.__sig=sig;document.body.append(d)}}else if(d)d.remove();
+  if(on&&HMHIDE){if(!b)document.body.append(h("button",{id:"hmback",style:"position:fixed;left:8px;top:8px;z-index:46;border:0;border-radius:20px;background:#2b2118;color:#fff;padding:8px 14px;font-weight:700;font-size:13px;cursor:pointer;box-shadow:0 2px 10px #0006",onclick:()=>{HMHIDE=false;hmTick()}},"⌂ "+L("Home","الرئيسية")))}else if(b)b.remove();
+  let c=$("#hmcl");
+  if(!hmOn()&&!INMEET){if(!c)document.body.append(h("button",{id:"hmcl",style:"position:fixed;left:8px;bottom:8px;z-index:46;border:0;border-radius:20px;background:#2b2118;color:#fff;padding:7px 12px;font-size:12px;cursor:pointer;opacity:.85",onclick:()=>{ls("zt-home","1");HMHIDE=false;hmTick()}},"⌂ "+L("New home","الرئيسية الجديدة")))}else if(c)c.remove()}
+setInterval(()=>{if(INMEET)HMHIDE=false;try{hmTick()}catch(e){}},700);
 </script>
 </body>
 </html>
