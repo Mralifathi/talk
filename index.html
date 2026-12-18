@@ -621,7 +621,7 @@ function setDC(p,dc){
 }
 const dcSend=(p,o)=>{try{if(p.dc&&p.dc.readyState==="open")p.dc.send(JSON.stringify(o))}catch(e){}};
 const bcast=o=>peers().forEach(p=>dcSend(p,o));
-const stateMsg=()=>({t:"state",name:me.name,mic:me.mic,cam:me.cam&&!!(LOC.video||LOC.screen),hand:me.hand,sharing:me.sharing});
+const stateMsg=()=>({t:"state",name:me.name,mic:me.mic,cam:me.cam&&!!(LOC.video||LOC.screen),hand:me.hand,sharing:me.sharing,rec:!!REC});
 const stateTo=p=>dcSend(p,stateMsg());
 const stateOut=()=>{bcast(stateMsg())};
 function dropPeer(id,quiet){
@@ -642,7 +642,7 @@ function onData(p,d){
   let m;try{m=JSON.parse(d)}catch(e){return}
   if(onX(p,m))return;
   switch(m.t){
-    case"state":p.name=m.name||p.name;p.mic=m.mic;p.cam=m.cam;if(m.hand&&!p.hand){blip("hand");toast("✋ "+p.name+" "+t("handUp"));try{handNotify(p)}catch(e){}}p.hand=m.hand;p.sharing=m.sharing;
+    case"state":p.name=m.name||p.name;p.mic=m.mic;p.cam=m.cam;if(m.hand&&!p.hand){blip("hand");toast("✋ "+p.name+" "+t("handUp"));try{handNotify(p)}catch(e){}}if(m.rec&&!p.rec)toast("🔴 "+(m.name||p.name)+" "+L("started recording","بدأ التسجيل"));p.rec=!!m.rec;p.hand=m.hand;p.sharing=m.sharing;
       if(m.sharing&&AUTOPIN)PIN=p.id;if(!m.sharing&&PIN===p.id&&AUTOPIN)PIN=null;ui();break;
     case"react":floatEmoji(p.id,m.e);break;
     case"chat":addChat(m.m);break;
@@ -1028,6 +1028,7 @@ function controls(){
     cb(hasCam?"📷":"🚫",t("cam"),()=>toggleCam(),hasCam?"":"off",null,hasCam),
     ...(matchMedia("(pointer:coarse)").matches?[cb("🔄",L("Flip","قلب"),flipCam)]:[]),
     cb("🖥️",t("share"),toggleShare,me.sharing?"on":"",null,!!me.sharing),
+    ...(isHost()&&ls("zt-recbtn")!=="0"?[cb(REC?"⏹":"⏺",REC?t("stopRec"):t("record"),()=>REC?stopRec():startRec(),REC?"on":"",null,!!REC)]:[]),
     cb("✋",t("hand"),()=>{me.hand=!me.hand;stateOut();ui()},me.hand?"on":"",null,!!me.hand),
     cb("😀",t("react"),e=>reactMenu(e)),
     cb("🎨",t("board"),()=>openBoard("wb"),BOARD==="wb"?"on":"",null,BOARD==="wb"),
@@ -1056,6 +1057,7 @@ function moreMenu(){
     h("button",{onclick:()=>{MODE=MODE==="gallery"?"speaker":"gallery";PIN=null;mm.remove();ui()}},MODE==="gallery"?"🗣️ "+t("speaker"):"▦ "+t("gallery")),
     h("button",{onclick:()=>{HIDENO=!HIDENO;mm.remove();ui()}},HIDENO?"👁️ "+t("showNo"):"🙈 "+t("hideNo")),
     h("button",{onclick:()=>{mm.remove();REC?stopRec():startRec()}},REC?"⏹ "+t("stopRec"):"⏺ "+t("record")),
+    isHost()?h("button",{onclick:()=>{ls("zt-recbtn",ls("zt-recbtn")==="0"?"1":"0");mm.remove();ui()}},ls("zt-recbtn")==="0"?"👁️ "+L("Show Record button","إظهار زر التسجيل"):"🙈 "+L("Hide Record button","إخفاء زر التسجيل")):null,
     isHost()?h("button",{onclick:()=>{mm.remove();pollForm()}},"📊 "+t("poll")):null,
     h("button",{onclick:()=>{mm.remove();kpOpen()}},"⌨️ "+L("Keypad","لوحة الأرقام")),
     h("button",{onclick:()=>{mm.remove();camReset(true)}},"📷 "+L("Fix my camera","أصلح كاميرتي")),
@@ -1154,14 +1156,7 @@ async function settings(){
     h("label",{class:"row small"},h("input",{type:"checkbox",checked:ls("zt-snd")!=="0",onchange:e=>ls("zt-snd",e.target.checked?"1":"0")}),"🔔 "+t("sound"))]);
 }
 /* ---- recording & attendance ---- */
-async function startRec(){
-  try{const s=await navigator.mediaDevices.getDisplayMedia({video:true,audio:true,preferCurrentTab:true});
-    const mr=new MediaRecorder(s);const ch=[];mr.ondataavailable=e=>e.data.size&&ch.push(e.data);
-    mr.onstop=()=>{s.getTracks().forEach(x=>x.stop());const b=new Blob(ch,{type:"video/webm"});const a=h("a",{href:URL.createObjectURL(b),download:"meeting-"+ROOM+"-"+Date.now()+".webm"});document.body.append(a);a.click();a.remove();REC=null;ui()};
-    s.getVideoTracks()[0].onended=()=>{if(mr.state!=="inactive")mr.stop()};
-    mr.start(1000);REC=mr;ui()}catch(e){}
-}
-function stopRec(){try{REC&&REC.state!=="inactive"&&REC.stop()}catch(e){}}
+
 function attendance(){
   const rows=[["Name","Joined","Left","Minutes"]];LOG.forEach(l=>{const e=l.leave||Date.now();rows.push([l.name,new Date(l.join).toLocaleTimeString(),l.leave?new Date(l.leave).toLocaleTimeString():"(still in)",Math.round((e-l.join)/60000)])});
   const csv="﻿"+rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(",")).join("\r\n");
@@ -2121,7 +2116,7 @@ SC.arab={n:["Burj Al Arab sunset","برج العرب عند الغروب"],ac:"#
 const SCK=Object.keys(SC);
 
 /* ===== v83 update button + new-version notice ===== */
-const APPV="113";
+const APPV="114";
 async function updateNow(){
   toast("🔄 "+L("Getting the latest version…","جارٍ جلب أحدث نسخة…"),5000);
   try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update().catch(()=>{})))}catch(e){}
@@ -3528,6 +3523,58 @@ function actOpen(){
       h("div",{class:"small muted",style:"text-align:center"},L("Saved on this device only","محفوظ على هذا الجهاز فقط")))};
   ov=dlg([h("h2",{},"🔔 "+L("Activity","النشاط")),bodyEl,h("button",{class:"btn g",onclick:close},"✕ "+L("Close","إغلاق"))],420);
   draw()}
+
+/* ===== v114 Record meeting: bar button, REC strip, finish page ===== */
+const recPad=n=>String(n).padStart(2,"0");
+function recName(){const d=new Date(),ds=d.getFullYear()+"-"+recPad(d.getMonth()+1)+"-"+recPad(d.getDate()),k="zt-recn-"+ds,n=(+ls(k)||0)+1;
+  const who=(me.name||"Presenter").trim().replace(/[^\p{L}\p{N}]+/gu,"_").replace(/^_+|_+$/g,"")||"Presenter";return{base:who+"_"+ds+"_"+String(n).padStart(3,"0"),k,n}}
+async function startRec(){
+  if(REC)return;
+  if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){toast("⚠️ "+L("This browser cannot record meetings.","هذا المتصفح لا يسجل الاجتماعات."));return}
+  const cv=document.createElement("canvas");cv.width=854;cv.height=480;const cx=cv.getContext("2d");
+  const draw=()=>{cx.fillStyle="#111";cx.fillRect(0,0,854,480);
+    const ts=Object.values(TILES).filter(tl=>tl.v&&tl.v.videoWidth>0);
+    if(!ts.length){cx.fillStyle="#fff";cx.font="bold 34px sans-serif";cx.textAlign="center";cx.fillText("Talk · "+ROOM,427,250);return}
+    const cols=Math.ceil(Math.sqrt(ts.length)),rows=Math.ceil(ts.length/cols),cw=854/cols,ch=480/rows;
+    ts.forEach((tl,i)=>{const x=(i%cols)*cw,y=Math.floor(i/cols)*ch,v=tl.v,r=Math.min((cw-6)/v.videoWidth,(ch-6)/v.videoHeight),w=v.videoWidth*r,hh=v.videoHeight*r,dx=x+(cw-w)/2,dy=y+(ch-hh)/2;
+      try{cx.drawImage(v,dx,dy,w,hh)}catch(e){}
+      const nm=(tl.nm&&tl.nm.textContent||"").slice(0,24);if(nm){cx.font="bold 15px sans-serif";cx.textAlign="left";const tw=cx.measureText(nm).width;cx.fillStyle="#0009";cx.fillRect(dx+6,dy+hh-26,tw+12,20);cx.fillStyle="#fff";cx.fillText(nm,dx+12,dy+hh-11)}})};
+  draw();
+  const AC=new(window.AudioContext||window.webkitAudioContext)(),dest=AC.createMediaStreamDestination(),added={};
+  const addA=t=>{if(!t||added[t.id])return;added[t.id]=1;try{AC.createMediaStreamSource(new MediaStream([t])).connect(dest)}catch(e){}};
+  const scan=()=>{Object.values(TILES).forEach(tl=>{const s=tl.v&&tl.v.srcObject;if(s&&s.getAudioTracks)s.getAudioTracks().forEach(addA)});if(LOC.audio)addA(LOC.audio)};
+  scan();try{AC.resume()}catch(e){}
+  const mime=["video/webm;codecs=vp8,opus","video/webm","video/mp4"].find(m=>MediaRecorder.isTypeSupported(m))||"";
+  const stream=new MediaStream([...cv.captureStream(15).getVideoTracks(),...dest.stream.getAudioTracks()]);
+  let mr;try{mr=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:900000,audioBitsPerSecond:64000}:{})}catch(e){toast("⚠️ "+L("Recording failed to start.","تعذر بدء التسجيل."));return}
+  const dr=setInterval(draw,66),sr=setInterval(scan,3000),ch=[];mr.t0=Date.now();
+  mr.ondataavailable=e=>e.data&&e.data.size&&ch.push(e.data);
+  mr.onstop=()=>{clearInterval(dr);clearInterval(sr);try{AC.close()}catch(e){}const dur=Date.now()-mr.t0;REC=null;me.rec=false;try{stateOut()}catch(e){}ui();
+    const b=new Blob(ch,{type:mr.mimeType||"video/webm"});if(b.size>0)recFinish(b,dur)};
+  mr.start(1000);REC=mr;me.rec=true;try{stateOut()}catch(e){}ui();toast("🔴 "+L("Recording started. Everyone can see the REC sign.","بدأ التسجيل. يرى الجميع علامة REC."))}
+function stopRec(){try{REC&&REC.state!=="inactive"&&REC.stop()}catch(e){}}
+function recFinish(blob,dur){
+  const nm=recName(),ext=/mp4/.test(blob.type)?"mp4":"webm",url=URL.createObjectURL(blob);let ov,done=false;
+  const inp=h("input",{class:"inp",value:nm.base,style:"font-weight:700"});
+  const fname=()=>(inp.value.trim().replace(/[\\/:*?"<>|]+/g,"_")||nm.base)+"."+ext;
+  const mark=()=>{if(!done){done=true;ls(nm.k,String(nm.n))}};
+  const save=()=>{const a=h("a",{href:url,download:fname()});document.body.append(a);a.click();a.remove();mark()};
+  const mb=(blob.size/1048576).toFixed(1),mins=recPad(Math.floor(dur/60000))+":"+recPad(Math.floor(dur/1000)%60);
+  const big=(bg,t,fn)=>h("button",{style:"flex:1;min-height:64px;border:0;border-radius:18px;background:"+bg+";color:#fff;font-weight:800;font-size:15px;font-family:inherit;cursor:pointer",onclick:fn},t);
+  ov=dlg([h("h2",{},"🔴 "+L("Your recording","تسجيلك")),
+    h("video",{src:url,controls:true,playsinline:true,style:"width:100%;max-height:34vh;border-radius:16px;background:#000"}),
+    h("div",{class:"small muted"},mins+" · "+mb+" MB"),
+    h("div",{class:"small muted"},L("Name","الاسم")),inp,
+    h("div",{class:"small muted"},L("Presenter name, date, number. You can change it.","اسم المقدم، التاريخ، الرقم. يمكنك تغييره.")),
+    h("div",{class:"row",style:"gap:8px"},
+      big("#16a34a","💾 "+L("Save","حفظ"),()=>{save();toast("✅ "+L("Saved to your downloads","حفظ في التنزيلات"))}),
+      big("#2563eb","✉️ "+L("Email","بريد"),()=>{save();const sub=encodeURIComponent(inp.value||nm.base);setTimeout(()=>{location.href="mailto:?subject="+sub+"&body="+encodeURIComponent(L("Recording saved on my device: ","التسجيل محفوظ على جهازي: ")+fname()+"\n"+L("(attach the saved file)","(أرفق الملف المحفوظ)"))},400)}),
+      big("#7c3aed","📤 "+L("Share","مشاركة"),async()=>{try{const f=new File([blob],fname(),{type:blob.type});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:inp.value||nm.base});mark()}else{save();toast("✅ "+L("Saved. Attach it from your files.","تم الحفظ. أرفقه من ملفاتك."))}}catch(e){}})),
+    h("div",{class:"small muted"},L("Email and Share open your phone's apps. Big files may be too large for email.","البريد والمشاركة يفتحان تطبيقات هاتفك. الملفات الكبيرة قد لا ترسل بالبريد.")),
+    h("button",{class:"btn g sm",style:"color:#f87171",onclick:()=>{if(confirm(L("Delete this recording?","حذف هذا التسجيل؟"))){URL.revokeObjectURL(url);ov.remove()}}},"🗑 "+L("Delete","حذف")),
+    h("button",{class:"btn g sm",onclick:()=>{if(done||confirm(L("You have not saved it. Close and lose it?","لم تحفظه. إغلاق وفقدانه؟"))){ov.remove()}}},"✕ "+L("Close","إغلاق"))],420)}
+(function(){const s=document.createElement("div");s.id="recstrip";s.style.cssText="position:fixed;left:0;right:0;top:0;height:26px;z-index:100010;background:#dc2626;color:#fff;font-size:12px;font-weight:800;display:none;align-items:center;justify-content:center;gap:8px;pointer-events:none";document.body.append(s);
+ setInterval(()=>{const who=peers().find(p=>p.rec);const on=INMEET&&(REC||who);s.style.display=on?"flex":"none";if(on)s.textContent="● "+L("RECORDING","يتم التسجيل")+" "+(REC?recPad(Math.floor((Date.now()-REC.t0)/60000))+":"+recPad(Math.floor((Date.now()-REC.t0)/1000)%60):"· "+(who.name||""))},500)})();
 </script>
 </body>
 </html>
