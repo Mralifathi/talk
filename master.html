@@ -2120,7 +2120,7 @@ SC.arab={n:["Burj Al Arab sunset","برج العرب عند الغروب"],ac:"#
 const SCK=Object.keys(SC);
 
 /* ===== v83 update button + new-version notice ===== */
-const APPV="117";
+const APPV="118";
 async function updateNow(){
   toast("🔄 "+L("Getting the latest version…","جارٍ جلب أحدث نسخة…"),5000);
   try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update().catch(()=>{})))}catch(e){}
@@ -3618,6 +3618,7 @@ function stayTick(){
   const inm=!!INMEET;document.body.classList.toggle("inm",inm);document.documentElement.classList.toggle("inm",inm);
   if(inm&&!HGUARD){HGUARD=true;try{history.pushState({zt:1},"")}catch(e){}}
   if(!inm)HGUARD=false;
+  if(inm){const rb=$("#rjbn");rb&&rb.remove()}
   const ovs=ovAll().filter(o=>!o.dataset.nomb);let bar=$("#mbar"),mini=$("#mmini");
   if(inm&&ovs.length){
     if(!bar){bar=h("button",{id:"mbar",style:"position:fixed;left:0;right:0;top:0;height:54px;z-index:100020;border:0;background:#16a34a;color:#fff;font-family:inherit;font-weight:800;font-size:15px;display:flex;align-items:center;gap:10px;padding:0 14px;cursor:pointer",onclick:closeOvs});document.body.append(bar)}
@@ -3640,6 +3641,7 @@ window.addEventListener("popstate",()=>{
   try{history.pushState({zt:1},"")}catch(e){}
   if($("#lvq"))return;
   const ovs=ovAll().filter(o=>!o.dataset.nomb);if(ovs.length){ovs.forEach(o=>o.remove());return}
+  if(PANEL){panel(PANEL);return}
   const q=dlg([h("h2",{},L("Leave the meeting?","مغادرة الاجتماع؟")),h("div",{class:"small muted"},L("You pressed Back. The meeting is still running.","ضغطت زر الرجوع. الاجتماع ما زال جاريا.")),
     h("button",{class:"btn ok",style:"min-height:64px;font-size:18px;font-weight:800;background:#16a34a",onclick:()=>q.remove()},L("Stay in the meeting","ابق في الاجتماع")),
     h("button",{class:"btn g",style:"color:#f87171",onclick:()=>{q.remove();leave()}},L("Leave","مغادرة"))],420);q.id="lvq";q.dataset.nomb="1"});
@@ -3655,6 +3657,11 @@ function rjBanner(){const old=$("#rjbn");old&&old.remove();const x=RJ.get();if(!
   document.body.append(big);
   const iv=setInterval(()=>{n--;if(!big.isConnected){clearInterval(iv);return}cd.textContent="0:"+String(Math.max(n,0)).padStart(2,"0");if(n<=0){clearInterval(iv);big.remove();if(!INMEET)document.body.append(small());}},1000);
   setTimeout(()=>{const b=$("#rjbn");b&&!INMEET&&b.remove()},70000)}
+
+/* ===== v118 Chat/People/Files/Ask/Directory as half sheets on phones ===== */
+(function(){const st=document.createElement("style");st.textContent="@media(max-width:800px){#side{inset:auto 0 0 0!important;height:60%!important;width:100%!important;border-radius:26px 26px 0 0;box-shadow:0 -8px 30px #000a;border-top:1px solid #fff3}#side .sdn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;margin:6px 8px 0;border:0;border-radius:16px;background:#16a34a;color:#fff;font-weight:800;font-size:15px;font-family:inherit;cursor:pointer;flex:none}}@media(min-width:801px){#side .sdn{display:none}}";document.head.append(st)})();
+setInterval(()=>{try{const s=$("#side");if(s&&!s.querySelector(".sdn"))s.prepend(h("button",{class:"sdn",onclick:()=>{if(PANEL)panel(PANEL)}},"⌄ "+L("Back to meeting","العودة إلى الاجتماع")));
+  if(s&&!s.__sw){s.__sw=1;let y0=null;s.addEventListener("touchstart",e=>{const t=e.target.closest(".sdn,.hd");y0=t&&e.touches[0]?e.touches[0].clientY:null},{passive:true});s.addEventListener("touchend",e=>{if(y0!=null&&e.changedTouches[0]&&e.changedTouches[0].clientY-y0>70&&PANEL)panel(PANEL);y0=null},{passive:true})}}catch(e){}},500);
 </script>
 </body>
 </html>
