@@ -2116,7 +2116,7 @@ SC.arab={n:["Burj Al Arab sunset","برج العرب عند الغروب"],ac:"#
 const SCK=Object.keys(SC);
 
 /* ===== v83 update button + new-version notice ===== */
-const APPV="114";
+const APPV="115";
 async function updateNow(){
   toast("🔄 "+L("Getting the latest version…","جارٍ جلب أحدث نسخة…"),5000);
   try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update().catch(()=>{})))}catch(e){}
@@ -3416,7 +3416,7 @@ return[
 const HMAC=["#ef4444","#f97316","#22c55e","#0ea5e9","#8b5cf6","#ec4899"];
 const hmBgIdx=()=>{const v=ls("zt-hmbg");if(v!==null&&v!==""&&HMW[+v])return+v;const hr=new Date().getHours();return hr>=5&&hr<10?1:hr<16&&hr>=10?3:hr>=16&&hr<19?0:2};
 const hmAcc=()=>ls("zt-hmac")||"#ef4444";
-const HMI={join:"<path d='M10 14l-3 3a3 3 0 004 4l3-3M14 10l3-3a3 3 0 00-4-4l-3 3M9 15l6-6'/>",call:"<path d='M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z'/>",sched:"<rect x='3' y='5' width='18' height='16' rx='3'/><path d='M3 10h18M8 3v4M16 3v4'/>",dev:"<rect x='7' y='2' width='10' height='20' rx='2.5'/><path d='M11 18h2'/>",acc:"<circle cx='12' cy='8' r='4'/><path d='M4 21c0-4 4-6 8-6s8 2 8 6'/>",look:"<circle cx='12' cy='12' r='9'/><circle cx='8.5' cy='10' r='1.2'/><circle cx='12' cy='7.5' r='1.2'/><circle cx='15.5' cy='10' r='1.2'/><path d='M12 21c-2 0-2-2 0-3 2-1 5 0 6-2'/>",near:"<circle cx='12' cy='12' r='2'/><path d='M7.5 7.5a6.4 6.4 0 000 9M16.5 7.5a6.4 6.4 0 010 9M4.5 4.5a10.6 10.6 0 000 15M19.5 4.5a10.6 10.6 0 010 15'/>",tools:"<rect x='4' y='4' width='6' height='6' rx='1.5'/><rect x='14' y='4' width='6' height='6' rx='1.5'/><rect x='4' y='14' width='6' height='6' rx='1.5'/><rect x='14' y='14' width='6' height='6' rx='1.5'/>",vid:"<rect x='3' y='6' width='12' height='12' rx='2.5'/><path d='M15 10l6-3v10l-6-3'/>",mic:"<rect x='9' y='3' width='6' height='11' rx='3'/><path d='M5 11a7 7 0 0014 0M12 18v3'/>",bell:"<path d='M6 9a6 6 0 0112 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 004 0'/>",wall:"<rect x='3' y='4' width='18' height='16' rx='3'/><path d='M3 16l5-5 4 4 3-3 6 6'/><circle cx='16' cy='9' r='1.5'/>",back:"<path d='M9 14L4 9l5-5'/><path d='M4 9h10a6 6 0 010 12h-3'/>"};
+const HMI={join:"<path d='M10 14l-3 3a3 3 0 004 4l3-3M14 10l3-3a3 3 0 00-4-4l-3 3M9 15l6-6'/>",call:"<path d='M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z'/>",sched:"<rect x='3' y='5' width='18' height='16' rx='3'/><path d='M3 10h18M8 3v4M16 3v4'/>",dev:"<rect x='7' y='2' width='10' height='20' rx='2.5'/><path d='M11 18h2'/>",acc:"<circle cx='12' cy='8' r='4'/><path d='M4 21c0-4 4-6 8-6s8 2 8 6'/>",look:"<circle cx='12' cy='12' r='9'/><circle cx='8.5' cy='10' r='1.2'/><circle cx='12' cy='7.5' r='1.2'/><circle cx='15.5' cy='10' r='1.2'/><path d='M12 21c-2 0-2-2 0-3 2-1 5 0 6-2'/>",near:"<circle cx='12' cy='12' r='2'/><path d='M7.5 7.5a6.4 6.4 0 000 9M16.5 7.5a6.4 6.4 0 010 9M4.5 4.5a10.6 10.6 0 000 15M19.5 4.5a10.6 10.6 0 010 15'/>",tools:"<rect x='4' y='4' width='6' height='6' rx='1.5'/><rect x='14' y='4' width='6' height='6' rx='1.5'/><rect x='4' y='14' width='6' height='6' rx='1.5'/><rect x='14' y='14' width='6' height='6' rx='1.5'/>",vid:"<rect x='3' y='6' width='12' height='12' rx='2.5'/><path d='M15 10l6-3v10l-6-3'/>",mic:"<rect x='9' y='3' width='6' height='11' rx='3'/><path d='M5 11a7 7 0 0014 0M12 18v3'/>",bell:"<path d='M6 9a6 6 0 0112 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 004 0'/>",upd:"<path d='M20 11a8 8 0 00-14-4M4 13a8 8 0 0014 4M5 3v4h4M19 21v-4h-4'/>",net:"<circle cx='12' cy='12' r='9'/><path d='M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18'/>",wall:"<rect x='3' y='4' width='18' height='16' rx='3'/><path d='M3 16l5-5 4 4 3-3 6 6'/><circle cx='16' cy='9' r='1.5'/>",back:"<path d='M9 14L4 9l5-5'/><path d='M4 9h10a6 6 0 010 12h-3'/>"};
 function hmIc(k,sz,sw){const s=document.createElementNS("http://www.w3.org/2000/svg","svg");s.setAttribute("viewBox","0 0 24 24");s.setAttribute("width",sz);s.setAttribute("height",sz);s.setAttribute("fill","none");s.setAttribute("stroke","#fff");s.setAttribute("stroke-width",sw||1.9);s.setAttribute("stroke-linecap","round");s.setAttribute("stroke-linejoin","round");s.setAttribute("aria-hidden","true");s.innerHTML=HMI[k];return s}
 (function(){const st=document.createElement("style");st.textContent="@keyframes hmp{0%{box-shadow:0 0 0 0 #fff8}100%{box-shadow:0 0 0 14px #fff0}}@media(prefers-reduced-motion:reduce){.hmpulse{animation:none!important}}";document.head.append(st)})();
 function hmLook(){
@@ -3450,9 +3450,10 @@ function hmDash(){
   const hr=new Date().getHours();
   return h("div",{id:"hmdash",style:"position:fixed;inset:0;z-index:44;color:#fff;overflow:auto;font-family:inherit;background:#111 url(\""+HMW[hmBgIdx()].u+"\") center/cover no-repeat"},
     h("div",{style:"max-width:460px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 18px 170px"},
-      h("div",{style:"display:flex;align-items:center;gap:12px"},avEl(myAv(),nm||"?",52),h("div",{style:"flex:1;min-width:0;text-shadow:0 1px 6px #0008"},h("div",{style:"font-size:13px;opacity:.92"},hr<12?L("Good morning","صباح الخير"):hr<18?L("Good afternoon","مساء الخير"):L("Good evening","مساء الخير")),h("div",{style:"font-size:22px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"},nm||"Talk")),
-        (()=>{const n=actTotal();return h("button",{title:L("Activity","النشاط"),style:"position:relative;width:50px;height:50px;border-radius:"+(n?"18px":"50%")+";border:0;"+(n?"background:linear-gradient(145deg,#ef4444,#db2777);box-shadow:0 0 0 4px #ef444455;":glass)+"cursor:pointer;display:flex;align-items:center;justify-content:center",onclick:actOpen},hmIc("bell",28,2),n?h("span",{style:"position:absolute;right:-5px;top:-5px;min-width:24px;height:24px;border-radius:12px;background:#fff;color:#be123c;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 5px;border:2px solid #ef4444"},n):null)})(),
-        h("button",{title:L("Home look","شكل الصفحة"),style:"width:44px;height:44px;border-radius:50%;border:0;"+glass+"cursor:pointer;display:flex;align-items:center;justify-content:center",onclick:hmLook},hmIc("wall",24,2))),
+      h("div",{style:"display:flex;align-items:center;gap:8px"},avEl(myAv(),nm||"?",46),h("div",{style:"flex:1;min-width:0;text-shadow:0 1px 6px #0008"},h("div",{style:"font-size:12px;opacity:.92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"},hr<12?L("Good morning","صباح الخير"):hr<18?L("Good afternoon","مساء الخير"):L("Good evening","مساء الخير")),h("div",{style:"font-size:22px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"},nm||"Talk")),
+        h("button",{title:L("Update","تحديث"),style:"width:46px;height:46px;flex:none;border-radius:50%;border:0;padding:0;background:conic-gradient(#ef4444,#f97316,#facc15,#22c55e,#0ea5e9,#8b5cf6,#ef4444);cursor:pointer;display:flex;align-items:center;justify-content:center",onclick:()=>hmClick("upfab")},h("span",{style:"width:36px;height:36px;border-radius:50%;background:#1b1450;display:flex;align-items:center;justify-content:center"},(()=>{const s=hmIc("upd",22,2.4);return s})())),
+        h("button",{title:L("Connect and share","اربط وشارك"),style:"width:46px;height:46px;flex:none;border-radius:16px;border:0;background:linear-gradient(145deg,#0ea5e9,#8b5cf6);box-shadow:0 4px 12px #0006;cursor:pointer;display:flex;align-items:center;justify-content:center",onclick:hubOpen},hmIc("net",26,2)),
+        (()=>{const n=actTotal();return h("button",{title:L("Activity","النشاط"),style:"position:relative;width:50px;height:50px;border-radius:"+(n?"18px":"50%")+";border:0;"+(n?"background:linear-gradient(145deg,#ef4444,#db2777);box-shadow:0 0 0 4px #ef444455;":glass)+"cursor:pointer;display:flex;align-items:center;justify-content:center",onclick:actOpen},hmIc("bell",28,2),n?h("span",{style:"position:absolute;right:-5px;top:-5px;min-width:24px;height:24px;border-radius:12px;background:#fff;color:#be123c;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 5px;border:2px solid #ef4444"},n):null)})()),
       h("div",{id:"hmclk",style:"margin-top:18px;text-align:center;text-shadow:0 2px 14px #0008"}),
       hero,
       rj?h("button",{style:glass+"margin-top:12px;width:100%;border-radius:20px;padding:12px 14px;color:#fff;font-family:inherit;font-size:15px;font-weight:700;display:flex;align-items:center;gap:10px;cursor:pointer",onclick:()=>{try{rjGo()}catch(e){hmClick("rjfab")}}},hmIc("back",26,2),L("Back to my last meeting","العودة لآخر اجتماع"),h("span",{style:"opacity:.8;font-weight:600;margin-inline-start:auto"},rj.room)):null,
@@ -3575,6 +3576,34 @@ function recFinish(blob,dur){
     h("button",{class:"btn g sm",onclick:()=>{if(done||confirm(L("You have not saved it. Close and lose it?","لم تحفظه. إغلاق وفقدانه؟"))){ov.remove()}}},"✕ "+L("Close","إغلاق"))],420)}
 (function(){const s=document.createElement("div");s.id="recstrip";s.style.cssText="position:fixed;left:0;right:0;top:0;height:26px;z-index:100010;background:#dc2626;color:#fff;font-size:12px;font-weight:800;display:none;align-items:center;justify-content:center;gap:8px;pointer-events:none";document.body.append(s);
  setInterval(()=>{const who=peers().find(p=>p.rec);const on=INMEET&&(REC||who);s.style.display=on?"flex":"none";if(on)s.textContent="● "+L("RECORDING","يتم التسجيل")+" "+(REC?recPad(Math.floor((Date.now()-REC.t0)/60000))+":"+recPad(Math.floor((Date.now()-REC.t0)/1000)%60):"· "+(who.name||""))},500)})();
+
+/* ===== v115 Colorful update icon + Connect & share hub ===== */
+function hubLink(){const base=location.href.split("?")[0].split("#")[0];try{return INMEET&&ROOM?base+"?room="+ROOM+(typeof jlSuffix==="function"?"":""):base}catch(e){return base}}
+function hubOpen(){
+  let ov;const close=()=>ov&&ov.remove();
+  const link=hubLink(),text=L("Join me on Talk: ","انضم إلي على Talk: ")+link,enc=encodeURIComponent;
+  const on=k=>({tg:ls("zt-tg")==="1",dc:!!(typeof dcUrl==="function"&&dcUrl()),pb:!!(typeof pbTok==="function"&&pbTok()),nt:ls("zt-ntfy-on")==="1"})[k];
+  const tile=(name,c,rad,status,ok,fn)=>h("button",{style:"border:2px solid "+c+";background:#fff;color:#14213d;border-radius:20px;padding:12px;display:flex;flex-direction:column;gap:6px;text-align:start;font-family:inherit;cursor:pointer",onclick:fn},
+    h("div",{style:"display:flex;align-items:center;gap:8px"},h("div",{style:"width:34px;height:34px;flex:none;background:"+c+";border-radius:"+rad}),h("b",{style:"font-size:15px"},name)),
+    h("div",{style:"font-size:11px;font-weight:700;color:"+(ok?"#15803d":"#4a5a7a")},status));
+  const open=u=>{window.open(u,"_blank","noopener")};
+  const cfg=(el)=>{close();setTimeout(()=>{const o=dlg([el,h("button",{class:"btn g",onclick:()=>o.remove()},"✕ "+L("Close","إغلاق"))],440)},80)};
+  const S=L("Share link","مشاركة الرابط"),C=L("Connected","متصل"),U=L("Set up","إعداد");
+  ov=dlg([h("h2",{},"🌐 "+L("Connect and share","اربط وشارك")),
+    h("div",{class:"small muted"},L("Send your meeting link or alerts through these apps.","أرسل رابط اجتماعك أو التنبيهات عبر هذه التطبيقات.")),
+    h("div",{style:"display:grid;grid-template-columns:1fr 1fr;gap:10px"},
+      tile("Telegram","#0ea5e9","50%",on("tg")?"✅ "+C:U,on("tg"),()=>cfg(tgCard())),
+      tile("WhatsApp","#22c55e","12px",S,false,()=>open("https://wa.me/?text="+enc(text))),
+      tile("Discord","#6366f1","12px 12px 12px 4px",on("dc")?"✅ "+C:U,on("dc"),()=>{close();setTimeout(dcSetup,80)}),
+      tile(L("Email","بريد"),"#f59e0b","8px",S,false,()=>{location.href="mailto:?subject="+enc("Talk")+"&body="+enc(text)}),
+      tile("SMS","#14b8a6","50% 50% 50% 6px",S,false,()=>{location.href="sms:?&body="+enc(text)}),
+      tile("Pushbullet","#16a34a","12px",on("pb")?"✅ "+C:U,on("pb"),()=>{close();setTimeout(pbSetup,80)}),
+      tile("ntfy","#334155","50%",on("nt")?"✅ "+C:U,on("nt"),()=>cfg(ntfySection())),
+      tile(L("Telegram share","مشاركة تيليجرام"),"#0284c7","12px",S,false,()=>open("https://t.me/share/url?url="+enc(link)+"&text="+enc(L("Join me on Talk","انضم إلي على Talk")))),
+      tile(L("More apps","تطبيقات أخرى"),"#ec4899","12px",L("Phone share sheet","قائمة المشاركة"),false,async()=>{try{if(navigator.share)await navigator.share({title:"Talk",text,url:link});else{await navigator.clipboard.writeText(link);toast("📋 "+L("Link copied","تم نسخ الرابط"))}}catch(e){}}),
+      tile(L("Copy link","نسخ الرابط"),"#64748b","8px",S,false,async()=>{try{await navigator.clipboard.writeText(link);toast("📋 "+L("Link copied","تم نسخ الرابط"))}catch(e){toast(link)}})),
+    h("div",{class:"small muted"},L("Connected means it already works in the app. The others open that app with your link ready to send.","متصل يعني أنه يعمل في التطبيق. والباقي يفتح التطبيق ومعه الرابط جاهزا للإرسال.")),
+    h("button",{class:"btn g",onclick:close},"✕ "+L("Close","إغلاق"))],440)}
 </script>
 </body>
 </html>
